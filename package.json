@@ -38,9 +38,9 @@
     "publish:check": "bun pm pack --dry-run",
     "publish:npm": "bun publish --access public",
     "publish": "bun scripts/publish.mjs",
-    "test": "bunx --bun vitest run",
+    "test": "node node_modules/vitest/vitest.mjs run",
     "test:package": "bun scripts/check-package.mjs",
-    "test:watch": "bunx --bun vitest",
+    "test:watch": "node node_modules/vitest/vitest.mjs",
     "verify": "bun run test && bun run lint && bun run build && bun run test:package && bun run demo:build"
   },
   "dependencies": {
