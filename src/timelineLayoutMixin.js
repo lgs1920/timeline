@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-10-01
+ * Last modified: 2026-12-15
  *
  *
  * Copyright © 2026 LGS1920
@@ -472,6 +472,13 @@ export const TimelineLayoutMixin = Base => class extends Base {
             }),
             headerEnd,
         )
+        const headerSlots = [...header.querySelectorAll('slot')]
+        /** Collapse the header even before the detached card receives its slot assignments. */
+        const syncHeaderVisibility = () => {
+            header.hidden = ![...this.children].some(child => headerSlots.some(slot => slot.name === child.slot))
+        }
+        syncHeaderVisibility()
+        header.addEventListener('slotchange', syncHeaderVisibility)
         top.append(header)
 
         const playback = timelineUtils.createElement('div', 'lgs1920-wa-timeline__playback-controls', {part: 'playback-controls', 'aria-label': 'Timeline playback controls'})

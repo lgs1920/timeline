@@ -1242,7 +1242,7 @@ small lateral margin so the resize target remains easy to see.
 | `--lgs-timeline-shadow` | Outer shadow. |
 | `--lgs-timeline-gap` | Header and top-section gap. |
 | `--lgs-timeline-building-overlay-gap` | Space between the initial-overlay icon and text. |
-| `--lgs-timeline-header-height` | Header and ruler height. |
+| `--lgs-timeline-header-height` | Ruler height and minimum header height. The header and its gap collapse when `header`, `custom-menu`, `timeline-actions`, and `header-actions` are all empty. |
 | `--lgs-timeline-min-width` | Minimum host and layout width. |
 | `--lgs-timeline-min-height` | Minimum host and layout height. |
 | `--lgs-timeline-layout-min-height` | Minimum inner layout height. |

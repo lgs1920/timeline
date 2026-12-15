@@ -596,6 +596,22 @@ describe('lgs1920-timeline Web Component', () => {
         }
     })
 
+    it('collapses the empty header and restores it when a header slot receives content', async () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline)
+        document.body.append(timeline)
+        const header = timeline.shadowRoot.querySelector('[part="header"]')
+        expect(header.hidden).toBe(true)
+        const item = document.createElement('span')
+        item.slot = 'custom-menu'
+        timeline.append(item)
+        await Promise.resolve()
+        expect(header.hidden).toBe(false)
+        item.slot = 'transport'
+        await Promise.resolve()
+        expect(header.hidden).toBe(true)
+    })
+
     it('renders inside Shadow DOM with named slots and CSS customization tokens', () => {
         const timeline = new LGS1920Timeline()
         const heading = document.createElement('span')
