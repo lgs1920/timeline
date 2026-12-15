@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-09-18
+ * Last modified: 2026-12-15
  *
  *
  * Copyright © 2026 LGS1920
@@ -17,6 +17,7 @@
 import * as timelineUtils from './timelineUtils.js'
 import * as timelineEditing from './timelineEditing.js'
 import * as timelineConstants from './timelineConstants.js'
+import {cloneSerializableClip} from './timelineClipData.js'
 import {sameTimelineValue} from './timelineState.js'
 
 /**
@@ -710,7 +711,7 @@ export const TimelineClipEditingMixin = Base => class extends Base {
         if (end <= start) return
         const copyId = this._duplicateClipIdentifier(entry.clip.id)
         const duration = end - start
-        const copyClip = Object.assign({}, entry.clip, {
+        const copyClip = Object.assign(cloneSerializableClip(entry.clip), {
             id: copyId,
             start: end,
             end: end + duration,
@@ -780,7 +781,7 @@ export const TimelineClipEditingMixin = Base => class extends Base {
             end: end + duration,
             duration,
             clip: {
-                ...entry.clip,
+                ...cloneSerializableClip(entry.clip),
                 id: this._duplicateClipIdentifier(entry.clip.id),
                 start: end,
                 end: end + duration,

@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-10-01
+ * Last modified: 2026-12-15
  *
  *
  * Copyright © 2026 LGS1920
@@ -4869,7 +4869,13 @@ describe('lgs1920-timeline Web Component', () => {
         const additions = vi.fn()
         const visibility = vi.fn()
         configureTimeline(timeline, {
-            tracks: [{id: 'main', label: 'Main', clips: [{id: 'clip', start: 1, end: 4}]}],
+            tracks: [{id: 'main', label: 'Main', clips: [{
+                id: 'clip',
+                start: 1,
+                end: 4,
+                colorClasses: ['wa-neutral', 'wa-neutral-blue'],
+                metadata: {render: {crop: {x: 1}}},
+            }]}],
         })
         timeline.addEventListener('lgs1920-timeline-add-clip', additions)
         timeline.addEventListener('lgs1920-timeline-clip-visibility-change', visibility)
@@ -4895,11 +4901,60 @@ describe('lgs1920-timeline Web Component', () => {
         expect(additions).toHaveBeenCalledOnce()
         expect(timeline.tracks[0].clips).toHaveLength(2)
         expect(timeline.tracks[0].clips[1]).toMatchObject({id: 'clip-copy', start: 4, end: 7})
+        const [source, copy] = timeline.tracks[0].clips
+        expect(copy.metadata).not.toBe(source.metadata)
+        expect(copy.metadata.render).not.toBe(source.metadata.render)
+        expect(copy.colorClasses).not.toBe(source.colorClasses)
+        copy.metadata.render.crop.x = 5
+        copy.colorClasses.push('wa-neutral-green')
+        expect(source.metadata.render.crop.x).toBe(1)
+        expect(source.colorClasses).not.toContain('wa-neutral-green')
 
         clip = timeline.shadowRoot.querySelector('[data-clip-id="clip-copy"]')
         clip.dispatchEvent(new KeyboardEvent('keydown', {key: 'm', bubbles: true, cancelable: true}))
         expect(visibility).toHaveBeenCalledOnce()
         expect(timeline.tracks[0].clips[1].visible).toBe(false)
+        expect(timeline.tracks[0].clips[0].visible).toBeUndefined()
+    })
+
+    it('copies serializable clip data without sharing nested state', () => {
+        const timeline = new LGS1920Timeline()
+        const metadata = {render: {crop: {x: 1}}}
+        configureTimeline(timeline, {
+            tracks: [{
+                id: 'main',
+                label: 'Main',
+                clips: [{
+                    id: 'clip',
+                    start: 1,
+                    end: 4,
+                    colorClasses: ['wa-neutral', 'wa-neutral-blue'],
+                    metadata,
+                }],
+            }],
+        })
+        document.body.append(timeline)
+
+        const clip = timeline.shadowRoot.querySelector('[data-clip-id="clip"]')
+        clip.focus()
+        clip.dispatchEvent(new KeyboardEvent('keydown', {
+            key: 'd',
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+        }))
+
+        const [source, copy] = timeline.tracks[0].clips
+        expect(copy.id).toBe('clip-copy')
+        expect(copy.metadata).toEqual(metadata)
+        expect(copy.metadata).not.toBe(source.metadata)
+        expect(copy.metadata.render).not.toBe(source.metadata.render)
+        expect(copy.colorClasses).not.toBe(source.colorClasses)
+
+        copy.metadata.render.crop.x = 5
+        copy.colorClasses.push('wa-neutral-green')
+        expect(source.metadata.render.crop.x).toBe(1)
+        expect(source.colorClasses).not.toContain('wa-neutral-green')
     })
 
     it('cancels a pending copy when clicking outside the timeline', () => {

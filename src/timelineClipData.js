@@ -7,8 +7,8 @@
  * Author : LGS1920 Team
  * email: studio@lgs1920.fr
  *
- * Created on: 2026-09-17
- * Last modified: 2026-09-17
+ * Created on: 2026-09-15
+ * Last modified: 2026-12-15
  *
  *
  * Copyright © 2026 LGS1920
@@ -24,6 +24,17 @@ export const cloneRows = rows => rows.map(row => ({
     ...row,
     actions: (row.actions ?? []).map(clip => ({...clip})),
 }))
+
+/**
+ * Clone one serializable clip, including nested host metadata.
+ *
+ * @param {Object} clip - Clip data to clone.
+ * @returns {Object} Deeply cloned clip data.
+ */
+export const cloneSerializableClip = clip => {
+    if (typeof globalThis.structuredClone === 'function') return globalThis.structuredClone(clip)
+    return JSON.parse(JSON.stringify(clip))
+}
 
 /**
  * Resolve a clip interval with a positive duration.
