@@ -5768,6 +5768,32 @@ describe('lgs1920-timeline Web Component', () => {
         })
     })
 
+    it('highlights and drops on the scrolled track under the pointer below the marker rail', () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline, {
+            tracks: [
+                {id: 'source', clips: [{id: 'move-me', kind: 'video', start: 1, end: 4}]},
+                {id: 'target', clips: []},
+                {id: 'below', clips: []},
+            ],
+        })
+        timeline.markers = [{id: 'intro', timeMillis: 500}]
+        document.body.append(timeline)
+        const surface = timeline.shadowRoot.querySelector('[data-surface]')
+        const viewport = timeline.shadowRoot.querySelector('[data-tracks-viewport]')
+        vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({left: 0, top: 0, right: 600, width: 600})
+        // The 42px ruler and 32px marker rail precede the scrollable rows.
+        vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({top: 74, height: 64, bottom: 138})
+        viewport.scrollTop = 8
+        const clip = timeline.shadowRoot.querySelector('[data-clip-id="move-me"]')
+        clip.dispatchEvent(createPointerEvent('pointerdown', {clientX: 60, clientY: 82}))
+        window.dispatchEvent(createPointerEvent('pointermove', {clientX: 108, clientY: 94}))
+        expect(timeline.shadowRoot.querySelector('.lgs1920-wa-timeline__track--clip-drop-target')?.dataset.rowId)
+            .toBe('target')
+        window.dispatchEvent(createPointerEvent('pointerup', {clientX: 108, clientY: 94}))
+        expect(timeline.shadowRoot.querySelector('[data-clip-id="move-me"]').parentElement.dataset.rowId).toBe('target')
+    })
+
     it('shows a source ghost and a valid placement ghost while moving a clip', () => {
         const timeline = new LGS1920Timeline()
         configureTimeline(timeline, {

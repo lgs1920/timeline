@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-09-25
+ * Last modified: 2026-12-15
  *
  *
  * Copyright © 2026 LGS1920
@@ -51,11 +51,16 @@ export const TimelineSurfaceMixin = Base => class extends Base {
      * @returns {Object|null} Track under the pointer.
      */
     _trackAtClientY = clientY => {
-        const rect = this._surface?.getBoundingClientRect()
-        if (!rect) return null
-        const headerHeight = this._numericToken('header-height', timelineUtils.HEADER_HEIGHT)
-        const relativeY = clientY - rect.top + (this._tracksViewport?.scrollTop ?? 0) - headerHeight
-        if (relativeY < 0) return null
+        if (!this._surface) return null
+        // The viewport starts below both the ruler and the variable-height marker rail.
+        const viewport = this._tracksViewport
+        const rect = viewport?.getBoundingClientRect()
+        const top = rect?.height > 0
+            ? rect.top
+            : this._surface.getBoundingClientRect().top + this._numericToken('header-height', timelineUtils.HEADER_HEIGHT)
+        const offset = clientY - top
+        if (offset < 0 || (rect?.height > 0 && offset >= rect.height)) return null
+        const relativeY = offset + (viewport?.scrollTop ?? 0)
         const index = Math.floor(relativeY / Math.max(timelineUtils.MIN_ROW_HEIGHT, this._rowHeight))
         return this._rows[index] ?? null
     }
@@ -342,7 +347,7 @@ export const TimelineSurfaceMixin = Base => class extends Base {
      */
     _capturePointer = event => {
         const target = event.currentTarget instanceof Element ? event.currentTarget : event.target
-        if (!target?.setPointerCapture || !Number.isFinite(event.pointerId)) return
+        if (!target?.isConnected || !target.setPointerCapture || !Number.isFinite(event.pointerId)) return
         target.setPointerCapture(event.pointerId)
         this._pointerCaptureTarget = target
         this._pointerCaptureId = event.pointerId
