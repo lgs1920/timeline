@@ -158,6 +158,23 @@ that is taller than it is wide, uses small corner radii, and fits within the
 ruler controls without excessive top or bottom margin. Its thumb must be large
 enough to grab reliably and must not overlap the ruler tick labels.
 
+#### Marker rail and custom marker content
+
+The optional rail below the ruler displays markers from `timeline.markers`.
+Each marker has a positioned `div` exposed as `part="marker"`. The timeline
+uses `timeMillis` for placement and keeps the marker's context menu and
+snapping behavior available when the host changes its content.
+
+- `marker-content-{id}` replaces the entire badge. The host owns the focus,
+  accessible names, event handlers and disabled state of any custom controls.
+- When that slot is empty, the default badge displays the marker icon and,
+  when expanded, its label. `marker-icon-{id}` replaces only this icon.
+- Removing custom content restores the default badge and any icon override.
+- `marker-rail` accepts independent content. The host positions that content.
+
+The suffix matches the marker's `id`. Assigning slot content alone does not
+create a marker.
+
 ### 1.5 Playback and navigation
 
 The component must expose controls and events for the following playback

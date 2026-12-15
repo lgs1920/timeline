@@ -419,6 +419,18 @@ timeline.on('edit-marker', {
 })
 ```
 
+#### Replace marker content
+
+Each marker uses a positioned `div`. Assign content to `marker-content-{id}`
+to replace the entire default badge, including its icon and label. The timeline
+retains positioning, snapping and the context menu. The host manages the
+interaction and disabled state of its controls. Removing the content restores
+the default badge, including any `marker-icon-{id}` override.
+
+```html
+<button type="button" slot="marker-content-review">Review</button>
+```
+
 #### Provide a custom marker icon
 
 Use a serializable image descriptor for a PNG or SVG URL:
@@ -601,19 +613,36 @@ slotted actions can sit beside them without an extra frame.
 | `legend-ruler` | Replacement content for the title-column ruler area. The default fallback contains `timeline-toolbar`, the direct track button, and the optional clip-menu button. |
 | `timeline-ruler` | Additional content over the time ruler. |
 | `marker-rail` | Optional application-owned content in the dedicated marker rail below the time ruler. The rail has no fallback content and collapses when empty. |
+| `marker-content-{id}` | Replaces the complete marker badge with host content. |
+| `marker-icon-{id}` | Replaces only the icon inside the default marker badge. |
 | `timeline-controls` | Application controls displayed in the timeline footer alongside the built-in zoom controls. |
 | `overlay-text` | Initial construction-overlay label. Falls back to `Building...`. |
 | `footer` | Application content displayed in the timeline footer. The footer also contains the built-in view tools and optional zoom slider. |
 | `empty-state` | Content displayed when the clip menu has no options. |
 
-Marker icons can be overridden for one marker with a contextual slot:
+Match the slot suffix to an existing marker ID. In this example, the first
+marker uses a host button and the second keeps its label with a custom icon.
 
 ```html
-<lgs1920-timeline>
+<lgs1920-timeline id="review-timeline">
+    <button type="button" slot="marker-content-intro">Jump to intro</button>
     <svg slot="marker-icon-review" viewBox="0 0 16 16" aria-label="Review point">
         <circle cx="8" cy="8" r="6"></circle>
     </svg>
 </lgs1920-timeline>
+```
+
+```js
+const timeline = document.querySelector('#review-timeline')
+timeline.options = {durationMillis: 60_000}
+timeline.markers = [
+    {id: 'intro', timeMillis: 4_000, label: 'Intro'},
+    {id: 'review', timeMillis: 24_000, label: 'Review'},
+]
+timeline.querySelector('[slot="marker-content-intro"]').addEventListener('click', () => {
+    const intro = timeline.markers.find(marker => marker.id === 'intro')
+    if (intro) timeline.currentTimeMillis = intro.timeMillis
+})
 ```
 
 Right-clicking the marker rail opens an `Add` context menu. Right-clicking a
@@ -1242,7 +1271,7 @@ small lateral margin so the resize target remains easy to see.
 | `--lgs-timeline-shadow` | Outer shadow. |
 | `--lgs-timeline-gap` | Header and top-section gap. |
 | `--lgs-timeline-building-overlay-gap` | Space between the initial-overlay icon and text. |
-| `--lgs-timeline-header-height` | Ruler height and minimum header height. The header and its gap collapse when `header`, `custom-menu`, `timeline-actions`, and `header-actions` are all empty. |
+| `--lgs-timeline-header-height` | Ruler height. The header sizes to its content and disappears with its margin when no header slots are assigned. |
 | `--lgs-timeline-min-width` | Minimum host and layout width. |
 | `--lgs-timeline-min-height` | Minimum host and layout height. |
 | `--lgs-timeline-layout-min-height` | Minimum inner layout height. |

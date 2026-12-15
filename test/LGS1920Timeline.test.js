@@ -201,6 +201,30 @@ describe('lgs1920-timeline Web Component', () => {
         expect(timeline.shadowRoot.querySelector('[data-marker-id="chapter"]')).not.toBeNull()
     })
 
+    it('accepts interactive marker content and restores the custom icon and label on removal', () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline)
+        timeline.markers = [{id: 'review', label: 'Review', timeMillis: 2_000, movable: false}]
+        document.body.append(timeline)
+        const marker = timeline.shadowRoot.querySelector('[data-marker-id="review"]')
+        expect(marker.localName).toBe('div')
+        const content = marker.querySelector('slot[name="marker-content-review"]')
+        const icon = document.createElement('span')
+        icon.slot = 'marker-icon-review'
+        const action = document.createElement('button')
+        action.slot = 'marker-content-review'
+        const click = vi.fn()
+        action.addEventListener('click', click)
+        timeline.append(icon, action)
+        expect(content.assignedElements({flatten: true})).toEqual([action])
+        action.click()
+        expect(click).toHaveBeenCalledOnce()
+        action.remove()
+        const [fallback] = content.assignedElements({flatten: true})
+        expect(fallback.textContent).toBe('Review')
+        expect(fallback.querySelector('slot').assignedElements()).toEqual([icon])
+    })
+
     it('keeps the marker rail empty and collapsed without API markers or slot content', () => {
         const timeline = new LGS1920Timeline()
         configureTimeline(timeline)

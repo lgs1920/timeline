@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-09-30
+ * Last modified: 2026-12-15
  *
  *
  * Copyright © 2026 LGS1920
@@ -21,6 +21,13 @@ import {describe, expect, it} from 'vitest'
 const styleSource = readFileSync(resolve('src/timeline.css'), 'utf8')
 
 describe('lgs1920-timeline styles', () => {
+    it('lets empty slotted wrappers collapse without reserving ruler height or grid row gaps', () => {
+        const header = styleSource.match(/& \.lgs1920-wa-timeline__header \{([^}]*)}/)?.[1]
+        expect(header).toBeDefined()
+        expect(header).not.toMatch(/(?:^|\s)(?:min-height|height|gap|row-gap):/)
+        expect(header).toContain('margin-bottom: var(--lgs-gutter-xxs, 0.25rem)')
+    })
+
     it('keeps the time ruler at its configured height when the canvas shrinks', () => {
         const rulerRule = styleSource.match(/& \.lgs1920-wa-timeline__ruler \{([^}]*)}/)?.[1] ?? ''
 

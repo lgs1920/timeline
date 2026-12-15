@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-09-25
+ * Last modified: 2026-12-15
  *
  *
  * Copyright © 2026 LGS1920
@@ -629,8 +629,8 @@ export const createTimelineRenderer = ({
             const isMoving = String(marker?.id) === String(markerMoveState?.id)
             const expanded = marker?.expanded !== false
             const markerTitle = marker?.title ?? marker?.label ?? `Marker at ${formatRulerTime(timeMillis / 1000)}`
-            const element = createElement('button', 'lgs1920-wa-timeline__marker', {
-                type: 'button',
+            const element = createElement('div', 'lgs1920-wa-timeline__marker', {
+                role: 'group',
                 part: 'marker',
                 id: `lgs1920-timeline-marker-${String(marker.id)}`,
                 'data-marker-id': marker.id,
@@ -649,13 +649,13 @@ export const createTimelineRenderer = ({
             if (label) label.textContent = marker.label
             const tooltip = createElement('wa-tooltip', '', {for: `lgs1920-timeline-marker-${String(marker.id)}`})
             tooltip.textContent = markerTitle
-            const icon = hasContextualSlot?.('marker-icon', marker.id)
-                ? contextualSlot('marker-icon', marker.id, null, markerIcon(marker))
-                : markerIcon(marker)
-            element.append(icon, ...(label ? [label] : []))
-            element.disabled = !isMoving && (getTimelineConfig().readonly === true
-                || marker.editable === false
-                || marker.movable === false)
+            const fallback = createElement('div', 'lgs1920-wa-timeline__marker-default')
+            fallback.append(contextualSlot('marker-icon', marker.id, null, markerIcon(marker)))
+            if (label) fallback.append(label)
+            element.append(contextualSlot('marker-content', marker.id, null, fallback))
+            if (getTimelineConfig().readonly !== true && marker.editable !== false && marker.movable !== false) {
+                fallback.tabIndex = 0
+            }
             element.addEventListener('contextmenu', event => {
                 event.preventDefault()
                 event.stopPropagation()
@@ -668,8 +668,7 @@ export const createTimelineRenderer = ({
                 ghost.removeAttribute('data-marker-moving')
                 ghost.setAttribute('data-marker-ghost', '')
                 ghost.setAttribute('aria-hidden', 'true')
-                ghost.tabIndex = -1
-                ghost.disabled = true
+                ghost.setAttribute('inert', '')
                 ghost.style.left = `${markerPosition(markerMoveState.previewTimeMillis ?? timeMillis)}px`
                 layer.append(ghost)
             }

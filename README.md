@@ -110,7 +110,8 @@ timeline.markers = [
 Use `<div slot="marker-rail">...</div>` for application-owned rail content.
 The default icon is `diamond`; the `icon` property accepts an icon name, an
 image descriptor, or a DOM/SVG node. A marker-specific DOM/SVG icon can also be
-provided with `marker-icon-{id}`. The marker rail grows to its rendered content
+provided with `marker-icon-{id}`. Use `marker-content-{id}` to replace the entire
+badge with custom HTML, including interactive controls. The marker rail grows to its rendered content
 and keeps the track titles aligned with it. Right-click the marker rail for
 `Add`, or a marker for `Edit`, `Move`, and `Remove` according to its
 permissions. These actions emit `lgs1920-timeline-add-marker`,
