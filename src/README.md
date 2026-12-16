@@ -276,6 +276,7 @@ Each clip supports:
 | `enabled` | `boolean` | Whether the clip participates in timeline playback. Defaults to `true`. |
 | `editable` | `boolean` | Enables movement and trimming for this clip. Defaults to `true`. |
 | `resizable` | `boolean` | Enables the start and end handles. Defaults to `true`. |
+| `bounds` | `{start, end} \| 'range'` | Optional editing limits in seconds, or the active playback range. |
 | `minDuration` | `number` | Minimum clip duration in seconds. |
 | `metadata` | `object` | Optional application metadata. |
 
@@ -1064,6 +1065,29 @@ An end trim or a move to the right can increase the total duration when it
 reaches the current end; the committed event contains the resulting
 `durationMillis` and the complete `tracks` snapshot. Set
 `resizeExtendsDuration: false` to reject an end-trim extension.
+#### Per-clip editing limits
+
+```js
+timeline.tracks = [{
+    id: 'video',
+    clips: [
+        {id: 'intro', start: 15, end: 25, bounds: {start: 10, end: 45}},
+        {id: 'outro', start: 50, end: 55, bounds: 'range'},
+    ],
+}]
+```
+
+The ten-second intro can start anywhere from 10 to 35 seconds, subject to
+collisions. Moves preserve duration. Trimming and Extend max stop at the
+limits. Both edges are snap targets when snapping is enabled. Disabling
+snapping does not remove the limits. Copies inherit the source bounds.
+For insertions, set `option.clip.bounds`. A copy, insertion or ripple edit
+that cannot fit is rejected.
+
+Use `'range'` to follow the current playback range. Limits apply during
+editing. The host remains responsible for the initial positions and for
+reconciling existing clips when it changes the range.
+
 `durationPolicy: 'extend'` is the default. Explicit `durationPolicy: 'fixed'`
 prevents extension for every collision policy and insertion. Previously committed
 extensions remain available during later edits and cancellations. A playback range

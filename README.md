@@ -95,6 +95,12 @@ values use seconds. The component emits user intent and editing results; the
 host decides whether to persist the resulting state or connect it to a media
 player.
 
+## Per-clip editing limits
+
+Set `bounds: {start: 10, end: 45}` on a clip to keep it entirely between
+10 and 45 seconds during editing. Use `bounds: 'range'` to follow the active
+playback range. Omit `bounds` for standard editing.
+
 ## API markers
 
 Global markers render in an optional rail directly below the time ruler. The

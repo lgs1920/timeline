@@ -256,6 +256,13 @@ icon, color, or custom rendering slot.
 
 ### 1.7 Clip operations
 
+An optional clip-level `bounds` value defines an inclusive editing window.
+Use `{start, end}` in seconds or `'range'` for the live playback range.
+Pointer and keyboard moves must preserve duration. Trims and extensions
+must respect the window. Reject insertions, copies and ripple changes that
+would place a changed clip outside its window. Changing the playback range
+alone must not rewrite existing clip positions.
+
 A clip is an interval attached to a track. The component must support the
 following operations according to `editable`, `interactive`, and track or
 timeline policies:

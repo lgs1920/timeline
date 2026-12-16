@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-12-15
+ * Last modified: 2026-12-16
  *
  *
  * Copyright © 2026 LGS1920
@@ -5143,6 +5143,64 @@ describe('lgs1920-timeline Web Component', () => {
         expect(enabled).toHaveBeenCalledOnce()
         expect(timeline.tracks[0].clips[0].enabled).toBe(false)
         expect(timeline.shadowRoot.querySelector('[data-clip-id="clip"]').getAttribute('aria-disabled')).toBe('true')
+    })
+
+    it.each([
+        ['move left', '', 160, 20, 2, 4],
+        ['move right', '', 160, 390, 5, 7],
+        ['resize left', '[data-clip-handle="start"]', 140, 20, 2, 5],
+        ['resize right', '[data-clip-handle="end"]', 220, 390, 3, 7],
+    ])('enforces individual clip bounds during %s', (_, selector, from, to, start, end) => {
+        const timeline = new LGS1920Timeline()
+        const bounds = {start: 2, end: 7}
+        configureTimeline(timeline, {
+            timeline: {snap: false},
+            tracks: [{id: 'main', clips: [{id: 'limited', start: 3, end: 5, bounds}]}],
+        })
+        document.body.append(timeline)
+        const clip = timeline.shadowRoot.querySelector('[data-clip-id="limited"]')
+        const target = selector ? clip.querySelector(selector) : clip
+        target.dispatchEvent(createPointerEvent('pointerdown', {clientX: from, clientY: 50}))
+        window.dispatchEvent(createPointerEvent('pointermove', {clientX: to, clientY: 50}))
+        window.dispatchEvent(createPointerEvent('pointerup', {clientX: to, clientY: 50}))
+        expect(timeline.tracks[0].clips[0]).toMatchObject({start, end, bounds})
+    })
+
+    it('uses the live range for extension and rejects keyboard moves and copies beyond it', () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline, {
+            tracks: [{id: 'main', clips: [{id: 'limited', start: 3, end: 5, bounds: 'range'}]}],
+        })
+        document.body.append(timeline)
+        timeline.timeline = {...timeline.timeline, rangeStartMillis: 2_000, rangeEndMillis: 6_000}
+        timeline.shadowRoot.querySelector('[data-clip-id="limited"]')
+            .dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}))
+        timeline.shadowRoot.querySelector('[data-testid="lgs1920-wa-clip-menu-extend"]').click()
+        expect(timeline.tracks[0].clips[0]).toMatchObject({start: 2, end: 6})
+        for (const key of ['ArrowRight', 'd']) {
+            const clip = timeline.shadowRoot.querySelector('[data-clip-id="limited"]')
+            clip.focus()
+            clip.dispatchEvent(new KeyboardEvent('keydown', {key, ctrlKey: key === 'd', bubbles: true, cancelable: true}))
+        }
+        expect(timeline.tracks[0].clips).toHaveLength(1)
+        expect(timeline.tracks[0].clips[0]).toMatchObject({start: 2, end: 6})
+    })
+
+    it('rejects ripple moves that would push a neighbor past its own bounds', () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline, {
+            timeline: {collisionPolicy: 'ripple', snap: false},
+            tracks: [{id: 'main', clips: [
+                {id: 'free', start: 1, end: 3},
+                {id: 'limited', start: 4, end: 6, bounds: {start: 3, end: 6}},
+            ]}],
+        })
+        document.body.append(timeline)
+        const clip = timeline.shadowRoot.querySelector('[data-clip-id="free"]')
+        clip.dispatchEvent(createPointerEvent('pointerdown', {clientX: 60, clientY: 50}))
+        window.dispatchEvent(createPointerEvent('pointermove', {clientX: 140, clientY: 50}))
+        window.dispatchEvent(createPointerEvent('pointerup', {clientX: 140, clientY: 50}))
+        expect(timeline.tracks[0].clips.map(clip => clip.start)).toEqual([1, 4])
     })
 
     it('extends a clip to the nearest neighbors and timeline boundaries', () => {

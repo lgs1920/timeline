@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-10-01
+ * Last modified: 2026-12-16
  *
  *
  * Copyright © 2026 LGS1920
@@ -590,6 +590,7 @@ export class LGS1920Timeline extends TimelineBase {
             getCurrentTimeMillis: () => this._currentTimeMillis,
             getMarkers: () => this._markers,
             getRangeEndFollowsDuration: () => this._rangeEndFollowsDuration,
+            getRangeStartMillis: () => this._rangeStartMillis,
             getRangeEndMillis: () => this._dragState?.initialRangeEndMillis ?? this._rangeEndMillis,
             setRangeEndMillis: value => {
                 this._rangeEndMillis = value

@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-09-25
+ * Last modified: 2026-12-16
  *
  *
  * Copyright © 2026 LGS1920
@@ -369,6 +369,7 @@ export const createTimelineClipEditor = ({
     getTimeAtClientX,
     getTrackAtClientY,
     getRangeEndFollowsDuration,
+    getRangeStartMillis,
     getRangeEndMillis,
     getCurrentTimeMillis,
     getMarkers,
@@ -380,6 +381,24 @@ export const createTimelineClipEditor = ({
     emitAfter = () => {},
     render,
 }) => {
+    /** Resolve per-clip editing limits in seconds, including the live playback range. */
+    const clipBounds = clip => clip.bounds === 'range'
+        ? {start: getRangeStartMillis() / 1000, end: getRangeEndMillis() / 1000}
+        : clip.bounds
+
+    /** Include both limits in the normal magnetic snapping rules. */
+    const boundTargets = clip => {
+        const bounds = clipBounds(clip)
+        return bounds ? [bounds.start, bounds.end] : []
+    }
+
+    /** Reject invalid limits and intervals that cannot fit in the requested window. */
+    const fitsBounds = (clip, bounds) => bounds == null || (
+        Number.isFinite(bounds.start) && Number.isFinite(bounds.end)
+        && bounds.start >= 0 && bounds.end > bounds.start
+        && clip.start >= bounds.start - 1e-9 && clip.end <= bounds.end + 1e-9
+    )
+
     const resizeRippleHistory = new Map()
 
     /**
@@ -625,6 +644,16 @@ export const createTimelineClipEditor = ({
         const latestEnd = extendsDuration ? Infinity : baseDurationMillis / 1000
         if (end - start < minimumDuration - 1e-9) return null
         const proposedClip = Object.assign({}, clip, {start, end})
+        const bounds = clipBounds(clip)
+        if (bounds && source) {
+            if (mode === 'move') {
+                const duration = end - start
+                proposedClip.start = Math.max(bounds.start, Math.min(start, bounds.end - duration))
+                proposedClip.end = proposedClip.start + duration
+            } else if (edge === 'start') proposedClip.start = Math.max(start, bounds.start)
+            else if (edge === 'end') proposedClip.end = Math.min(end, bounds.end)
+        }
+        if (!fitsBounds(proposedClip, bounds) || proposedClip.end - proposedClip.start < minimumDuration - 1e-9) return null
         const placedClip = policy === 'prevent'
             ? fitClipToFreeInterval({
                 clip: proposedClip,
@@ -670,7 +699,10 @@ export const createTimelineClipEditor = ({
         if (laidOutClips.some(value => value.start < 0)) return null
         if (laidOutClips.some(value => {
             const original = target.actions?.find(candidate => candidate.id === value.id)
-            return original?.editable === false && (value.start !== original.start || value.end !== original.end)
+            const changed = value.start !== original?.start || value.end !== original?.end
+            // Ripple edits can move a bounded neighbor as well as the edited clip.
+            if ((changed || value.id === clip.id) && !fitsBounds(value, clipBounds(value))) return true
+            return original?.editable === false && changed
         })) return null
         const nextRows = rowsWithoutClip.map(row => row.id === targetTrackId
             ? {...row, actions: laidOutClips}
@@ -870,7 +902,7 @@ export const createTimelineClipEditor = ({
             const targetStart = Math.min(start, end) - filterThresholdSeconds
             const targetEnd = Math.max(start, end) + filterThresholdSeconds
             const crossingTrackId = targetTrack.id === state.sourceTrackId ? null : targetTrack.id
-            const targets = [0, {time: Number(getCurrentTimeMillis?.()) / 1000}, ...markerSnapTargets()]
+            const targets = [0, {time: Number(getCurrentTimeMillis?.()) / 1000}, ...markerSnapTargets(), ...boundTargets(entry.clip)]
             state.baseRows.forEach(row => (row.actions ?? []).forEach(clip => {
                 if (String(clip.id) === String(state.clipId)) return
                 const interval = resolveClipInterval(clip)
@@ -1038,6 +1070,11 @@ export const createTimelineClipEditor = ({
             otherClips,
             durationSeconds: (Number(getProjectionDurationMillis()) || 0) / 1000,
         })
+        const bounds = clipBounds(entry.clip)
+        if (bounds) {
+            interval.start = Math.max(interval.start, bounds.start)
+            interval.end = Math.min(interval.end, bounds.end)
+        }
         return place({
             baseRows: rows,
             clip: {...entry.clip, ...interval},
@@ -1156,7 +1193,7 @@ export const createTimelineClipEditor = ({
                 || direction * snapDelta < 0) {
                 snapped = null
             }
-            const targets = [0, {time: Number(getCurrentTimeMillis?.()) / 1000}, ...markerSnapTargets()]
+            const targets = [0, {time: Number(getCurrentTimeMillis?.()) / 1000}, ...markerSnapTargets(), ...boundTargets(entry.clip)]
             rows.forEach(row => (row.actions ?? []).forEach(clip => {
                 if (String(clip.id) === String(clipId)) return
                 const targetInterval = resolveClipInterval(clip)
