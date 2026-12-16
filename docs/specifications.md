@@ -263,6 +263,12 @@ must respect the window. Reject insertions, copies and ripple changes that
 would place a changed clip outside its window. Changing the playback range
 alone must not rewrite existing clip positions.
 
+Clips with `relativeTo` follow the change in their parent's start time,
+including ripple moves. All stored times remain absolute. With
+`bounds: 'parent'`, fit the child inside the parent without trimming it.
+Reject impossible placements or cyclic links atomically. A parent cannot
+be removed or split while linked children remain.
+
 A clip is an interval attached to a track. The component must support the
 following operations according to `editable`, `interactive`, and track or
 timeline policies:
@@ -654,6 +660,8 @@ an update to the package reference.
 The following methods are public integration points:
 
 - `applyControlledState(state)` applies a host state snapshot;
+- `updateClip(id, properties)` applies a partial clip update and returns
+  whether the cancelable `clip-change` transaction committed;
 - `setTime(timeMillis)` changes the internal time position according to the
   method contract;
 - `advance(durationMillis)` moves the time forward by a duration;

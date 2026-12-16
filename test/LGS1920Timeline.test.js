@@ -5203,6 +5203,87 @@ describe('lgs1920-timeline Web Component', () => {
         expect(timeline.tracks[0].clips.map(clip => clip.start)).toEqual([1, 4])
     })
 
+    it('updates a clip and moves linked clips together when an intro grows or shrinks', () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline, {
+            timeline: {durationMillis: 70_000, resizeCollisionPolicy: 'ripple'},
+            tracks: [
+                {id: 'main', clips: [{id: 'intro', start: 0, end: 10}, {id: 'replay', start: 10, end: 60}]},
+                {id: 'effects', clips: [
+                    {id: 'lin', start: 15, end: 25, relativeTo: 'replay', bounds: 'parent'},
+                    {id: 'maw', start: 30, end: 40, relativeTo: 'replay', bounds: 'parent'},
+                ]},
+            ],
+        })
+        document.body.append(timeline)
+        const changes = vi.fn()
+        timeline.on('clip-change', changes)
+        expect(timeline.updateClip('intro', {end: 15})).toBe(true)
+        expect(timeline.tracks[0].clips[1]).toMatchObject({start: 15, end: 65})
+        expect(changes.mock.calls[0][0].detail.tracks[1].clips.map(c => c.start)).toEqual([20, 35])
+        expect(timeline.updateClip('intro', {end: 7})).toBe(true)
+        expect(timeline.tracks[1].clips.map(c => [c.start, c.end])).toEqual([[12, 22], [27, 37]])
+        expect(changes).toHaveBeenCalledTimes(2)
+        expect(timeline.updateClip('lin', {start: 1, end: 11})).toBe(true)
+        expect(timeline.tracks[1].clips[0]).toMatchObject({start: 7, end: 17})
+    })
+
+    it('previews linked clips on other tracks during a drag and protects their parent', () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline, {timeline: {snap: false}, tracks: [
+            {id: 'main', clips: [{id: 'parent', start: 1, end: 6}]},
+            {id: 'overlay', clips: [{id: 'child', start: 2, end: 5, relativeTo: 'parent'}]},
+        ]})
+        document.body.append(timeline)
+        const parent = timeline.shadowRoot.querySelector('[data-clip-id="parent"]')
+        parent.dispatchEvent(new KeyboardEvent('keydown', {key: 'Delete', bubbles: true, cancelable: true}))
+        expect(timeline.tracks[0].clips).toHaveLength(1)
+        const child = timeline.shadowRoot.querySelector('[data-clip-id="child"]')
+        const left = parseFloat(child.style.left)
+        parent.dispatchEvent(createPointerEvent('pointerdown', {clientX: 60, clientY: 50}))
+        window.dispatchEvent(createPointerEvent('pointermove', {clientX: 100, clientY: 50}))
+        expect(parseFloat(child.style.left)).toBe(left + 40)
+        window.dispatchEvent(createPointerEvent('pointerup', {clientX: 100, clientY: 50}))
+        expect(timeline.tracks[1].clips[0]).toMatchObject({start: 3, end: 6})
+    })
+
+    it('updates metadata and bounds atomically and honors cancellation', () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline, {
+            timeline: {durationMillis: 60_000},
+            tracks: [{id: 'main', clips: [{id: 'clip', start: 5, end: 30, data: {key: 1}}]}],
+        })
+        document.body.append(timeline)
+        expect(timeline.updateClip('clip', {bounds: {start: 10, end: 45}, label: 'New'})).toBe(true)
+        expect(timeline.tracks[0].clips[0]).toMatchObject({label: 'New', start: 10, end: 35, data: {key: 1}})
+        const previous = timeline.tracks
+        expect(timeline.updateClip('clip', {bounds: {start: 10, end: 15}})).toBe(false)
+        expect(timeline.updateClip('unknown', {label: 'Missing'})).toBe(false)
+        timeline.on('clip-change', {before: event => event.preventDefault()})
+        expect(timeline.updateClip('clip', {label: 'Cancelled'})).toBe(false)
+        expect(timeline.tracks).toEqual(previous)
+    })
+
+    it('rejects broken links, cycles, impossible parent trims and dependent collisions', () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline, {tracks: [
+            {id: 'main', clips: [{id: 'parent', start: 1, end: 6}]},
+            {id: 'overlay', clips: [
+                {id: 'child', start: 2, end: 5, relativeTo: 'parent', bounds: 'parent'},
+                {id: 'other', start: 6, end: 8},
+            ]},
+        ]})
+        document.body.append(timeline)
+        const previous = timeline.tracks
+        expect(timeline.updateClip('parent', {relativeTo: 'child'})).toBe(false)
+        expect(timeline.updateClip('child', {relativeTo: 'missing'})).toBe(false)
+        expect(timeline.updateClip('parent', {end: 3})).toBe(false)
+        expect(timeline.updateClip('parent', {start: 3, end: 8})).toBe(false)
+        expect(timeline.tracks).toEqual(previous)
+        expect(timeline.updateClip('parent', {end: 4})).toBe(true)
+        expect(timeline.tracks[1].clips[0]).toMatchObject({start: 1, end: 4})
+    })
+
     it('extends a clip to the nearest neighbors and timeline boundaries', () => {
         const timeline = new LGS1920Timeline()
         const changes = vi.fn()

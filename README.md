@@ -101,6 +101,10 @@ Set `bounds: {start: 10, end: 45}` on a clip to keep it entirely between
 10 and 45 seconds during editing. Use `bounds: 'range'` to follow the active
 playback range. Omit `bounds` for standard editing.
 
+Use `timeline.updateClip('intro', {end: 15})` to update one clip without
+replacing the tracks. Set `relativeTo: 'replay'` on a dependent clip to
+follow the replay's start, and `bounds: 'parent'` to stay inside it.
+
 ## API markers
 
 Global markers render in an optional rail directly below the time ruler. The

@@ -276,7 +276,8 @@ Each clip supports:
 | `enabled` | `boolean` | Whether the clip participates in timeline playback. Defaults to `true`. |
 | `editable` | `boolean` | Enables movement and trimming for this clip. Defaults to `true`. |
 | `resizable` | `boolean` | Enables the start and end handles. Defaults to `true`. |
-| `bounds` | `{start, end} \| 'range'` | Optional editing limits in seconds, or the active playback range. |
+| `bounds` | `{start, end} \| 'range' \| 'parent'` | Editing limits in seconds, the playback range, or the linked parent interval. |
+| `relativeTo` | `string \| number` | Parent clip ID. The clip follows changes to its parent's start time. |
 | `minDuration` | `number` | Minimum clip duration in seconds. |
 | `metadata` | `object` | Optional application metadata. |
 
@@ -1065,6 +1066,44 @@ An end trim or a move to the right can increase the total duration when it
 reaches the current end; the committed event contains the resulting
 `durationMillis` and the complete `tracks` snapshot. Set
 `resizeExtendsDuration: false` to reject an end-trim extension.
+
+#### Updating clips and linking their positions
+
+```js
+timeline.options = {durationMillis: 70_000, editing: {resizeCollisionPolicy: 'ripple'}}
+timeline.tracks = [
+    {id: 'main', clips: [
+        {id: 'intro', start: 0, end: 10},
+        {id: 'replay', start: 10, end: 60},
+    ]},
+    {id: 'effects', clips: [
+        {id: 'lin', start: 15, end: 25, relativeTo: 'replay', bounds: 'parent'},
+        {id: 'maw', start: 30, end: 40, relativeTo: 'replay', bounds: 'parent'},
+    ]},
+]
+timeline.updateClip('intro', {end: 15})
+timeline.updateClip('lin', {label: 'Highlight', color: 'red'})
+```
+
+Times are absolute seconds. Resizing the adjacent intro shifts the replay to
+15–65 seconds and the effects to 20–30 and 35–45 seconds. With the default
+collision policy, resizing the intro does not pull the replay along.
+Use unique IDs across tracks. Detach a child with
+`updateClip(id, {relativeTo: null, bounds: null})` before deleting or
+splitting its parent. A complete `tracks` assignment supplies the host's
+own absolute positions and does not compute relative changes.
+
+`updateClip` shallowly replaces supplied fields. To move a clip, pass both
+`start` and `end`. Changing one edge trims that edge. Changing bounds alone
+shifts the clip only as far as necessary to fit. A child with `bounds: 'parent'`
+retains its duration when its parent shrinks. If it cannot fit, a link is
+missing or cyclic, or linked clips collide, the whole edit fails.
+
+An accepted update emits one `clip-change` with `detail.type === 'update'`
+and all resulting tracks in `detail.tracks`. A before hook may cancel it.
+The method returns false for rejected or unchanged updates, unknown IDs,
+ID or track changes, and requests during a drag or copy gesture.
+
 #### Per-clip editing limits
 
 ```js
@@ -1368,6 +1407,7 @@ also provides these small imperative helpers:
 | Method | Description |
 | --- | --- |
 | `applyControlledState(state)` | Apply timeline, tracks, clip options, playback, and playhead values in one controlled synchronization. |
+| `updateClip(id, properties)` | Patch one clip and its dependent positions in a single edit. Returns true on commit. |
 | `setTime(timeMillis)` | Move the playhead without emitting `seek`. |
 | `advance(durationMillis)` | Move the playhead forward by a duration in milliseconds without emitting `seek`; the active range is respected. |
 | `rewind(durationMillis)` | Move the playhead backward by a duration in milliseconds without emitting `seek`; the active range is respected. |

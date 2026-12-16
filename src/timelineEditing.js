@@ -381,10 +381,12 @@ export const createTimelineClipEditor = ({
     emitAfter = () => {},
     render,
 }) => {
-    /** Resolve per-clip editing limits in seconds, including the live playback range. */
-    const clipBounds = clip => clip.bounds === 'range'
-        ? {start: getRangeStartMillis() / 1000, end: getRangeEndMillis() / 1000}
-        : clip.bounds
+    /** Resolve fixed, playback or parent bounds against an editing snapshot. */
+    const clipBounds = (clip, rows = getRows()) => {
+        if (clip.bounds === 'range') return {start: getRangeStartMillis() / 1000, end: getRangeEndMillis() / 1000}
+        if (clip.bounds === 'parent') return findClipEntry(rows, clip.relativeTo)?.clip ?? {}
+        return clip.bounds
+    }
 
     /** Include both limits in the normal magnetic snapping rules. */
     const boundTargets = clip => {
@@ -398,6 +400,49 @@ export const createTimelineClipEditor = ({
         && bounds.start >= 0 && bounds.end > bounds.start
         && clip.start >= bounds.start - 1e-9 && clip.end <= bounds.end + 1e-9
     )
+
+    /** Resolve parent moves from the original layout so repeated previews never accumulate offsets. */
+    const followParents = (baseRows, rows, editedId) => {
+        const clips = rows.flatMap(row => row.actions ?? [])
+        if (!clips.some(clip => clip.relativeTo != null || clip.bounds === 'parent')) return rows
+        const original = new Map(baseRows.flatMap(row => (row.actions ?? []).map(clip => [clip.id, clip])))
+        const proposed = new Map(clips.map(clip => [clip.id, clip]))
+        const resolved = new Map()
+        /** A pending null entry also detects cycles in the parent chain. */
+        const resolve = clip => {
+            if (resolved.has(clip.id)) return resolved.get(clip.id)
+            resolved.set(clip.id, null)
+            let next = clip
+            if (clip.relativeTo != null) {
+                const parent = proposed.get(clip.relativeTo)
+                const moved = parent && resolve(parent)
+                if (!moved) return null
+                const before = original.get(clip.id)
+                const previousParent = original.get(parent.id)
+                if (before && previousParent && clip.id !== editedId && moved.start !== previousParent.start) {
+                    const delta = moved.start - previousParent.start
+                    next = {...clip, start: before.start + delta, end: before.end + delta}
+                }
+                if (clip.bounds === 'parent' && !fitsBounds(next, moved)) {
+                    const duration = next.end - next.start
+                    const start = Math.max(moved.start, Math.min(next.start, moved.end - duration))
+                    next = {...next, start, end: start + duration}
+                    if (!fitsBounds(next, moved)) return null
+                }
+                if (next.start < 0 || !fitsBounds(next, next.bounds === 'parent' ? moved : clipBounds(next))) return null
+            } else if (clip.bounds === 'parent') return null
+            resolved.set(clip.id, next)
+            return next
+        }
+        if (!clips.every(resolve)) return null
+        const linked = rows.map(row => {
+            const actions = (row.actions ?? []).map(clip => resolved.get(clip.id))
+            return actions.some((clip, index) => clip !== row.actions[index])
+                ? {...row, actions: actions.sort((a, b) => a.start - b.start)}
+                : row
+        })
+        return linked.some(row => hasClipOverlaps(row.actions ?? [])) ? null : linked
+    }
 
     const resizeRippleHistory = new Map()
 
@@ -644,7 +689,7 @@ export const createTimelineClipEditor = ({
         const latestEnd = extendsDuration ? Infinity : baseDurationMillis / 1000
         if (end - start < minimumDuration - 1e-9) return null
         const proposedClip = Object.assign({}, clip, {start, end})
-        const bounds = clipBounds(clip)
+        const bounds = clipBounds(clip, baseRows)
         if (bounds && source) {
             if (mode === 'move') {
                 const duration = end - start
@@ -701,12 +746,14 @@ export const createTimelineClipEditor = ({
             const original = target.actions?.find(candidate => candidate.id === value.id)
             const changed = value.start !== original?.start || value.end !== original?.end
             // Ripple edits can move a bounded neighbor as well as the edited clip.
-            if ((changed || value.id === clip.id) && !fitsBounds(value, clipBounds(value))) return true
+            if (value.relativeTo == null && (changed || value.id === clip.id) && !fitsBounds(value, clipBounds(value))) return true
             return original?.editable === false && changed
         })) return null
-        const nextRows = rowsWithoutClip.map(row => row.id === targetTrackId
+        const placedRows = rowsWithoutClip.map(row => row.id === targetTrackId
             ? {...row, actions: laidOutClips}
             : row)
+        const nextRows = followParents(baseRows, placedRows, clip.id)
+        if (!nextRows) return null
         const maximumEnd = maximumClipEnd(nextRows)
         if (!extendsDuration && maximumEnd * 1000 > baseDurationMillis) return null
         const durationMillis = extendsDuration

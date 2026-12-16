@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-12-15
+ * Last modified: 2026-12-16
  *
  *
  * Copyright © 2026 LGS1920
@@ -79,6 +79,59 @@ export const TimelineClipEditingMixin = Base => class extends Base {
     }
 
     /**
+     * Apply a shallow patch to one clip and commit all dependent placements together.
+     *
+     * @param {string|number} clipId - Stable clip identifier.
+     * @param {Object} properties - Changed clip fields, with absolute times in seconds.
+     * @returns {boolean} Whether a change was committed.
+     */
+    updateClip = (clipId, properties) => {
+        if (!properties || typeof properties !== 'object' || Array.isArray(properties)
+            || this._dragState || this._clipCopyState || this._updatingClip) return false
+        const baseRows = this._rows
+        const entry = this._clipEditor.findClipEntry(baseRows, clipId)
+        if (!entry || ('id' in properties && properties.id !== clipId)
+            || ('trackId' in properties && properties.trackId !== entry.row.id)) return false
+        const clip = {...entry.clip, ...properties}
+        if (sameTimelineValue(clip, entry.clip)) return false
+        const startChanged = clip.start !== entry.clip.start
+        const endChanged = clip.end !== entry.clip.end
+        const edge = startChanged === endChanged ? null : startChanged ? 'start' : 'end'
+        const targetTrackId = entry.row.id
+        const placement = {baseRows, clip, targetTrackId, mode: edge ? 'resize' : 'move', edge}
+        const checkPlacement = startChanged || endChanged || 'bounds' in properties
+            || 'relativeTo' in properties || 'kind' in properties || 'minDuration' in properties
+        // A host label or data update must not trigger ripple or reposition a clip.
+        const result = checkPlacement ? this._clipEditor.place(placement) : {
+            rows: baseRows.map(row => row === entry.row
+                ? {...row, actions: row.actions.map(value => value === entry.clip ? clip : value)}
+                : row),
+            durationMillis: this._durationMillis(),
+            rangeEndMillis: this._rangeEndMillis,
+        }
+        if (!result || sameTimelineValue(result.rows, baseRows)) return false
+        const detail = this._clipEditor.changeDetail({
+            baseRows, clipId, mode: 'update', edge, sourceTrackId: targetTrackId, targetTrackId,
+        }, result, null)
+        this._updatingClip = true
+        try {
+            if (this._emitBefore('clip-change', detail).defaultPrevented) return false
+            this._localDurationDirty ||= result.durationMillis !== this._durationMillis()
+            this._rows = result.rows
+            this._localRowsDirty = true
+            this._interactionDurationMillis = result.durationMillis
+            this._rangeEndMillis = result.rangeEndMillis
+            const committed = {...detail, tracks: this.tracks, data: this._publicSnapshot()}
+            this._emit('clip-change', committed)
+            this._render()
+            this._emitAfter('clip-change', committed)
+            return true
+        } finally {
+            this._updatingClip = false
+        }
+    }
+
+    /**
      * Remove a track and emit the complete controlled snapshot.
      *
      * @param {Object} row - Track row to remove.
@@ -117,6 +170,7 @@ export const TimelineClipEditingMixin = Base => class extends Base {
      */
     _removeClip = (clipId, event) => {
         if (this._timelineConfig.editable === false) return
+        if (this._rows.some(row => row.actions?.some(clip => clip.relativeTo === clipId))) return
         const entry = this._clipEditor.findClipEntry(this._rows, clipId)
         if (!entry || !this._isTrackEditable(entry.row) || entry.clip.editable === false) return
         event?.preventDefault?.()
@@ -375,6 +429,7 @@ export const TimelineClipEditingMixin = Base => class extends Base {
      * @returns {boolean} Whether the clip was cut.
      */
     _cutClipAtTime = (clipId, time, event) => {
+        if (this._rows.some(row => row.actions?.some(clip => clip.relativeTo === clipId))) return false
         const entry = this._clipEditor.findClipEntry(this._rows, clipId)
         if (!this._isCuttableEntry(entry)) return false
         const interval = timelineEditing.resolveClipInterval(entry.clip)

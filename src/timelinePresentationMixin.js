@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-09-18
+ * Last modified: 2026-12-16
  *
  *
  * Copyright © 2026 LGS1920
@@ -269,7 +269,8 @@ export const TimelinePresentationMixin = Base => class extends Base {
             ].filter(value => value !== null && value !== undefined).map(value => String(value)))
             : null
         const rows = activeRowIds
-            ? this._rows.filter(row => activeRowIds.has(String(row.id)))
+            ? this._rows.filter(row => activeRowIds.has(String(row.id))
+                || row.actions?.some(clip => clip.relativeTo != null))
             : this._rows
         rows.forEach(row => {
             const track = tracks.get(String(row.id))
