@@ -103,7 +103,7 @@ playback range. Omit `bounds` for standard editing.
 
 Use `timeline.updateClip('intro', {end: 15})` to update one clip without
 replacing the tracks. Set `relativeTo: 'replay'` on a dependent clip to
-follow the replay's start, and `bounds: 'parent'` to stay inside it.
+follow the replay and stay inside its interval.
 
 ## API markers
 

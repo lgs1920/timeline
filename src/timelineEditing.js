@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-12-16
+ * Last modified: 2026-12-17
  *
  *
  * Copyright © 2026 LGS1920
@@ -381,11 +381,19 @@ export const createTimelineClipEditor = ({
     emitAfter = () => {},
     render,
 }) => {
-    /** Resolve fixed, playback or parent bounds against an editing snapshot. */
-    const clipBounds = (clip, rows = getRows()) => {
-        if (clip.bounds === 'range') return {start: getRangeStartMillis() / 1000, end: getRangeEndMillis() / 1000}
-        if (clip.bounds === 'parent') return findClipEntry(rows, clip.relativeTo)?.clip ?? {}
-        return clip.bounds
+    /** Resolve explicit limits together with the linked parent's interval. */
+    const clipBounds = (clip, rows = getRows(), parentClip = null) => {
+        const bounds = clip.bounds === 'range'
+            ? {start: getRangeStartMillis() / 1000, end: getRangeEndMillis() / 1000}
+            : clip.bounds === 'parent' ? null : clip.bounds
+        if (clip.relativeTo == null) return clip.bounds === 'parent' ? {} : bounds
+        const parent = parentClip ?? findClipEntry(rows, clip.relativeTo)?.clip
+        if (!parent) return {}
+        if (!bounds) return {start: parent.start, end: parent.end}
+        return {
+            start: Math.max(bounds.start, parent.start),
+            end: Math.min(bounds.end, parent.end),
+        }
     }
 
     /** Include both limits in the normal magnetic snapping rules. */
@@ -423,13 +431,21 @@ export const createTimelineClipEditor = ({
                     const delta = moved.start - previousParent.start
                     next = {...clip, start: before.start + delta, end: before.end + delta}
                 }
-                if (clip.bounds === 'parent' && !fitsBounds(next, moved)) {
+                const childChanged = before && (clip.start !== before.start || clip.end !== before.end)
+                const parentChanged = previousParent
+                    && (moved.start !== previousParent.start || moved.end !== previousParent.end)
+                const shouldConstrain = clip.id === editedId || childChanged || parentChanged
+                    || !previousParent || clip.bounds === 'parent'
+                const bounds = clipBounds(next, rows, moved)
+                if (shouldConstrain && bounds && !fitsBounds(next, bounds)) {
                     const duration = next.end - next.start
-                    const start = Math.max(moved.start, Math.min(next.start, moved.end - duration))
+                    const latestStart = bounds.end - duration
+                    if (latestStart < bounds.start - 1e-9) return null
+                    const start = Math.max(bounds.start, Math.min(next.start, latestStart))
                     next = {...next, start, end: start + duration}
-                    if (!fitsBounds(next, moved)) return null
+                    if (!fitsBounds(next, bounds)) return null
                 }
-                if (next.start < 0 || !fitsBounds(next, next.bounds === 'parent' ? moved : clipBounds(next))) return null
+                if (shouldConstrain && (next.start < 0 || !fitsBounds(next, bounds))) return null
             } else if (clip.bounds === 'parent') return null
             resolved.set(clip.id, next)
             return next

@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-12-16
+ * Last modified: 2026-12-17
  *
  *
  * Copyright © 2026 LGS1920
@@ -5245,6 +5245,33 @@ describe('lgs1920-timeline Web Component', () => {
         expect(parseFloat(child.style.left)).toBe(left + 40)
         window.dispatchEvent(createPointerEvent('pointerup', {clientX: 100, clientY: 50}))
         expect(timeline.tracks[1].clips[0]).toMatchObject({start: 3, end: 6})
+    })
+
+    it('keeps linked clips inside their parent without explicit bounds', () => {
+        const timeline = new LGS1920Timeline()
+        configureTimeline(timeline, {timeline: {snap: false}, tracks: [
+            {id: 'main', clips: [{id: 'parent', start: 1, end: 6}]},
+            {id: 'overlay', clips: [{id: 'child', start: 2, end: 5, relativeTo: 'parent'}]},
+        ]})
+        document.body.append(timeline)
+        const surface = timeline.shadowRoot.querySelector('[data-surface]')
+        vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({left: 0, top: 0, right: 600, width: 600})
+
+        expect(timeline.updateClip('child', {start: 5, end: 8})).toBe(true)
+        expect(timeline.tracks[1].clips[0]).toMatchObject({start: 3, end: 6})
+
+        const changes = vi.fn()
+        timeline.addEventListener('lgs1920-timeline-clip-change', changes)
+        const child = timeline.shadowRoot.querySelector('[data-clip-id="child"]')
+        const pointerX = Number.parseFloat(child.style.left) + 10
+        child.dispatchEvent(createPointerEvent('pointerdown', {clientX: pointerX, clientY: 74}))
+        window.dispatchEvent(createPointerEvent('pointermove', {clientX: pointerX + 500, clientY: 74}))
+        window.dispatchEvent(createPointerEvent('pointerup', {clientX: pointerX + 500, clientY: 74}))
+        expect(changes).toHaveBeenCalledOnce()
+        expect(timeline.tracks[1].clips[0]).toMatchObject({start: 3, end: 6})
+
+        expect(timeline.updateClip('parent', {end: 4})).toBe(true)
+        expect(timeline.tracks[1].clips[0]).toMatchObject({start: 1, end: 4})
     })
 
     it('updates metadata and bounds atomically and honors cancellation', () => {

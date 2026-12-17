@@ -263,11 +263,13 @@ must respect the window. Reject insertions, copies and ripple changes that
 would place a changed clip outside its window. Changing the playback range
 alone must not rewrite existing clip positions.
 
-Clips with `relativeTo` follow the change in their parent's start time,
-including ripple moves. All stored times remain absolute. With
-`bounds: 'parent'`, fit the child inside the parent without trimming it.
-Reject impossible placements or cyclic links atomically. A parent cannot
-be removed or split while linked children remain.
+Clips with `relativeTo` follow changes to their parent's position, including
+ripple moves, and remain inside the parent's interval during editing. The
+parent interval applies even when `bounds` is omitted. All stored times remain
+absolute. `bounds: 'parent'` explicitly states the same limit. When a parent
+shrinks, fit the child without trimming it. Reject impossible placements or
+cyclic links atomically. A parent cannot be removed or split while linked
+children remain.
 
 A clip is an interval attached to a track. The component must support the
 following operations according to `editable`, `interactive`, and track or

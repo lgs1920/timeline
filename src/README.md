@@ -276,8 +276,8 @@ Each clip supports:
 | `enabled` | `boolean` | Whether the clip participates in timeline playback. Defaults to `true`. |
 | `editable` | `boolean` | Enables movement and trimming for this clip. Defaults to `true`. |
 | `resizable` | `boolean` | Enables the start and end handles. Defaults to `true`. |
-| `bounds` | `{start, end} \| 'range' \| 'parent'` | Editing limits in seconds, the playback range, or the linked parent interval. |
-| `relativeTo` | `string \| number` | Parent clip ID. The clip follows changes to its parent's start time. |
+| `bounds` | `{start, end} \| 'range' \| 'parent'` | Additional editing limits in seconds, the playback range, or the linked parent interval. |
+| `relativeTo` | `string \| number` | Parent clip ID. The clip stays inside the parent's interval and follows changes to its position. |
 | `minDuration` | `number` | Minimum clip duration in seconds. |
 | `metadata` | `object` | Optional application metadata. |
 
@@ -1077,8 +1077,8 @@ timeline.tracks = [
         {id: 'replay', start: 10, end: 60},
     ]},
     {id: 'effects', clips: [
-        {id: 'lin', start: 15, end: 25, relativeTo: 'replay', bounds: 'parent'},
-        {id: 'maw', start: 30, end: 40, relativeTo: 'replay', bounds: 'parent'},
+        {id: 'lin', start: 15, end: 25, relativeTo: 'replay'},
+        {id: 'maw', start: 30, end: 40, relativeTo: 'replay'},
     ]},
 ]
 timeline.updateClip('intro', {end: 15})
@@ -1093,11 +1093,15 @@ Use unique IDs across tracks. Detach a child with
 splitting its parent. A complete `tracks` assignment supplies the host's
 own absolute positions and does not compute relative changes.
 
+`relativeTo` keeps a child inside its parent's interval during editing. The
+parent interval also applies when `bounds` is omitted. `bounds: 'parent'` can
+still be used to state that limit explicitly. If a parent shrinks, the child
+retains its duration and moves as far as needed to fit. If it cannot fit, a
+link is missing or cyclic, or linked clips collide, the whole edit fails.
+
 `updateClip` shallowly replaces supplied fields. To move a clip, pass both
 `start` and `end`. Changing one edge trims that edge. Changing bounds alone
-shifts the clip only as far as necessary to fit. A child with `bounds: 'parent'`
-retains its duration when its parent shrinks. If it cannot fit, a link is
-missing or cyclic, or linked clips collide, the whole edit fails.
+shifts the clip only as far as necessary to fit.
 
 An accepted update emits one `clip-change` with `detail.type === 'update'`
 and all resulting tracks in `detail.tracks`. A before hook may cancel it.
