@@ -339,10 +339,11 @@ Moving a marker uses a ghost preview. The ghost snaps to visible ruler ticks
 and other marker targets; a fixed marker target receives a short flash only
 after the ghost remains magnetized for a moment. `Escape` cancels the move.
 
-Marker actions emit these controlled events:
+Marker actions and clicks emit these events:
 
 | Event | Detail | Host action |
 | --- | --- | --- |
+| `lgs1920-timeline-marker-click` | `marker`, `timeMillis`, `event`, `data` | Respond to a click on a marker without changing marker state. |
 | `lgs1920-timeline-add-marker` | `marker`, `markers`, `event`, `data` | Assign `event.detail.markers` to `timeline.markers`. |
 | `lgs1920-timeline-remove-marker` | `marker`, `previousMarkers`, `markers`, `event`, `data` | Assign the returned marker list. |
 | `lgs1920-timeline-marker-display-change` | `marker`, `previousMarker`, `markers`, `event`, `data` | Assign the returned marker list. |
@@ -1251,9 +1252,14 @@ range-change-start, range-changing, and drag.
 | add-track, remove-track, reorder | lgs1920-timeline-<suffix> | Track changes, snapshots, and reorder information. |
 | add-clip, remove-clip, clip-change | lgs1920-timeline-<suffix> | Clip changes and controlled tracks. |
 | clip-change-start, clip-changing | lgs1920-timeline-<suffix> | Live clip edit preview. |
-| clip-select, clip-enabled-change, clip-visibility-change, clip-color-change | lgs1920-timeline-<suffix> | Clip selection or changed clip state. |
+| clip-select, clip-click | lgs1920-timeline-<suffix> | Clip selection or click, including a click on an already selected clip. |
+| clip-enabled-change, clip-visibility-change, clip-color-change | lgs1920-timeline-<suffix> | Changed clip state. |
+| marker-click | lgs1920-timeline-marker-click | Marker click with the marker, time, event, and controlled snapshot. |
 | clip-action, clip-extend, dblclick, drag | lgs1920-timeline-<suffix> | Application action, extension, host intent, or live drag result. |
 | vertical-scroll | lgs1920-timeline-vertical-scroll | Synchronized vertical scroll position. |
+
+`clip-click` includes `clip`, `clipId`, `trackId`, `selected`, `event`, and
+`data`. It reports the click without changing clip state.
 
 For actions that support validation, before and after callbacks use the same
 suffix as the main event:

@@ -95,6 +95,14 @@ values use seconds. The component emits user intent and editing results; the
 host decides whether to persist the resulting state or connect it to a media
 player.
 
+## Click events
+
+The component emits `lgs1920-timeline-clip-click` for each click on a clip,
+including a click on the already selected clip, and
+`lgs1920-timeline-marker-click` for each click on a marker. These events report
+the clicked item and the current controlled snapshot without changing clip or
+marker state.
+
 ## Per-clip editing limits
 
 Set `bounds: {start: 10, end: 45}` on a clip to keep it entirely between

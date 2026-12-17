@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-12-16
+ * Last modified: 2026-12-17
  *
  *
  * Copyright © 2026 LGS1920
@@ -827,6 +827,7 @@ export class LGS1920Timeline extends TimelineBase {
             getContentWidth: () => this._contentWidth,
             getZoom: () => this._zoom,
             isClipSelected: clip => this._isClipSelected(clip),
+            publicSnapshot: () => this._publicSnapshot(),
             contextualSlot: (prefix, identifier, globalName, fallback) => this._contextualSlot(prefix, identifier, globalName, fallback),
             hasContextualSlot: (prefix, identifier) => this._hasContextualSlot(prefix, identifier),
             globalSlotContent: (name, fallback) => this._globalSlotContent(name, fallback),

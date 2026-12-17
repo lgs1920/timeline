@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-12-15
+ * Last modified: 2026-12-17
  *
  *
  * Copyright © 2026 LGS1920
@@ -53,6 +53,7 @@ export const createTimelineRenderer = ({
     getContentWidth,
     getZoom,
     isClipSelected,
+    publicSnapshot = () => ({}),
     contextualSlot,
     hasContextualSlot,
     globalSlotContent,
@@ -661,6 +662,15 @@ export const createTimelineRenderer = ({
                 event.stopPropagation()
                 openMarkerContextMenu?.(marker, event, timeMillis)
             })
+            element.addEventListener('click', event => {
+                if (getMarkerMoveState?.()?.id) return
+                emit('marker-click', {
+                    marker: {...marker},
+                    timeMillis,
+                    event,
+                    data: publicSnapshot(),
+                })
+            })
             layer.append(element)
             if (isMoving) {
                 const ghost = element.cloneNode(true)
@@ -768,6 +778,7 @@ export const createTimelineRenderer = ({
             cancelCutMode,
             commitCut,
             emit,
+            publicSnapshot,
             emitBefore,
             emitAfter,
         })

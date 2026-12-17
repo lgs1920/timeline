@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-09-18
+ * Last modified: 2026-12-17
  *
  *
  * Copyright © 2026 LGS1920
@@ -46,6 +46,7 @@ export const installTimelineTrackEventDelegation = ({
     cancelCutMode,
     commitCut,
     emit,
+    publicSnapshot = () => ({}),
     emitBefore,
     emitAfter,
 }) => {
@@ -144,7 +145,17 @@ export const installTimelineTrackEventDelegation = ({
             event.stopPropagation()
             return
         }
-        if (event.target?.closest?.('[data-clip-id]')) event.stopPropagation()
+        const context = clipContext(event.target?.closest?.('[data-clip-id]'))
+        if (!context) return
+        event.stopPropagation()
+        emit('clip-click', {
+            clip: context.value,
+            clipId: context.value.id,
+            trackId: context.row.id,
+            selected: isClipSelected(context.value),
+            event,
+            data: publicSnapshot(),
+        })
     })
     tracks.addEventListener('pointermove', event => {
         if (!isCutMode()) return
