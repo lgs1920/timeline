@@ -17,6 +17,20 @@
 import {installTimelineTrackEventDelegation} from './timelineTrackInteraction.js'
 import {normalizeTimelineColorSwatches} from './timelineUtils.js'
 
+const BACKGROUND_ZONE_STYLE_PROPERTIES = Object.freeze({
+    background: 'background',
+    'background-color': 'background-color',
+    'background-image': 'background-image',
+    'background-position': 'background-position',
+    'background-position-x': 'background-position-x',
+    'background-position-y': 'background-position-y',
+    'background-size': 'background-size',
+    'background-repeat': 'background-repeat',
+    'background-origin': 'background-origin',
+    'background-clip': 'background-clip',
+    'background-blend-mode': 'background-blend-mode',
+})
+
 /**
  * Create the timeline visual renderer.
  *
@@ -36,6 +50,7 @@ export const createTimelineRenderer = ({
     getTimelineConfig,
     allowsHostInteraction,
     getRows,
+    getBackgroundZones = () => [],
     getMarkers,
     getMarkerMoveState,
     commitMarkerMove,
@@ -187,6 +202,44 @@ export const createTimelineRenderer = ({
             if (!isCutMode()) return
             const relatedClip = event.relatedTarget?.closest?.('[data-clip-id]')
             if (relatedClip !== element) clearCutPreview()
+        })
+        return element
+    }
+
+    /**
+     * Create one positioned background zone for a matching track.
+     *
+     * @param {Object} zone - Controlled background-zone definition.
+     * @param {number} index - Zone position in the controlled list.
+     * @param {Object} row - Track row receiving the zone.
+     * @param {number} majorSeconds - Seconds represented by one ruler unit.
+     * @returns {HTMLElement|null} Background zone element, or null when invalid.
+     */
+    const backgroundZone = (zone, index, row, majorSeconds) => {
+        if (!zone || typeof zone !== 'object') return null
+        const trackIds = Array.isArray(zone.trackIds) ? zone.trackIds : []
+        if (!trackIds.some(trackId => String(trackId) === String(row.id))) return null
+        const durationMillis = Number(zone.durationMillis)
+        if (!Number.isFinite(durationMillis) || durationMillis <= 0) return null
+        const requestedStartMillis = Number(zone.startMillis)
+        const startMillis = Number.isFinite(requestedStartMillis) ? Math.max(0, requestedStartMillis) : 0
+        const element = createElement('div', 'lgs1920-wa-timeline__track-background-zone', {
+            part: 'track-background-zone',
+            'data-background-zone': index,
+            'aria-hidden': 'true',
+        })
+        const pixelsPerSecond = scaleWidth() / Math.max(Number.EPSILON, majorSeconds)
+        element.style.left = `${scaleOffset() + ((startMillis / 1000) * pixelsPerSecond)}px`
+        element.style.width = `${(durationMillis / 1000) * pixelsPerSecond}px`
+        const style = zone.style && typeof zone.style === 'object' && !Array.isArray(zone.style)
+            ? zone.style
+            : {}
+        Object.entries(style).forEach(([name, value]) => {
+            const cssName = name.replace(/[A-Z]/g, character => `-${character.toLowerCase()}`)
+            const property = BACKGROUND_ZONE_STYLE_PROPERTIES[cssName]
+            if (!property || (typeof value !== 'string' && typeof value !== 'number')) return
+            const cssValue = String(value).trim()
+            if (cssValue) element.style.setProperty(property, cssValue)
         })
         return element
     }
@@ -472,6 +525,20 @@ export const createTimelineRenderer = ({
             'data-row-id': row.id,
             'aria-hidden': 'true',
         })
+        const configuredZones = getBackgroundZones?.()
+        const zones = Array.isArray(configuredZones) ? configuredZones : []
+        const rowZones = zones
+            .map((zone, index) => backgroundZone(zone, index, row, majorSeconds))
+            .filter(Boolean)
+        if (rowZones.length > 0) {
+            track.classList.add('lgs1920-wa-timeline__track--has-background-zones')
+            // Keep the time grid over the fills while clips remain above both layers.
+            trackBackground.append(...rowZones)
+            trackBackground.append(createElement('div', 'lgs1920-wa-timeline__track-background-grid', {
+                part: 'track-grid',
+                'aria-hidden': 'true',
+            }))
+        }
         track.append(trackBackground)
         for (const value of row.actions ?? []) {
             track.append(clip(Object.assign({}, value, {trackId: row.id}), majorSeconds, row.visible !== false, row.editable !== false, row.clipResizable === true))

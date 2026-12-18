@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-10-01
+ * Last modified: 2026-12-18
  *
  *
  * Copyright © 2026 LGS1920
@@ -307,6 +307,7 @@ const configureTimeline = (element, options = {}) => {
     element.tracks = cloneTracks(tracks, durationMillis)
     element.clipOptions = clipOptions
     element.markers = options.markers ?? []
+    element.backgroundZones = options.backgroundZones ?? []
     element.currentTimeMillis = 0
     element.playing = false
     element.looping = false
@@ -405,6 +406,14 @@ configureTimeline(interactiveTimeline, {
     playback: {loop: 'hidden'},
     editing: {clipMenu: false},
     markers: controlledInteractiveMarkers,
+    backgroundZones: [{
+        trackIds: ['story', 'graphics'],
+        startMillis: 12_000,
+        durationMillis: 12_000,
+        style: {
+            backgroundColor: 'color-mix(in srgb, var(--wa-color-brand-fill-normal) 24%, transparent)',
+        },
+    }],
 })
 configureTimeline(readonlyTimeline, {
     durationMillis: SHORT_DEMO_DURATION_MILLIS,

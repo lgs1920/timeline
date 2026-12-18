@@ -294,11 +294,12 @@ const updatePacman = (timeMillis, playing) =&gt; {
             </div>
             <span id="event-status" class="event-status" role="status" aria-live="polite">Ready</span>
         </div>
-        <p class="section-intro">Drag or trim a clip, double-click a track label, or use the playback toolbar. Right-click a track to open its context menu. Use <strong>Show marker line</strong> to reveal the marker rail, then use <strong>Add Marker From API</strong> to append an editable, movable marker. The host advances the clock after a <code>play</code> event, so this demo shows the same integration pattern as the Studio example. Every interaction emits a namespaced event; this demo writes accepted track and marker changes back to the element.</p>
+        <p class="section-intro">Drag or trim a clip, double-click a track label, or use the playback toolbar. The tinted zone spans the Story and Graphics tracks from 12 to 24 seconds while keeping the time grid visible. Right-click a track to open its context menu. Use <strong>Show marker line</strong> to reveal the marker rail, then use <strong>Add Marker From API</strong> to append an editable, movable marker. The host advances the clock after a <code>play</code> event, so this demo shows the same integration pattern as the Studio example. Every interaction emits a namespaced event; this demo writes accepted track and marker changes back to the element.</p>
         <wa-details class="demo-details" summary="What this demo shows" appearance="filled-outlined">
             <p>This example focuses on editing and event handling. Move or trim a clip, use the scissors tool to preview and commit a cut, edit a track name, open the track context menu, change visibility, and inspect the serialized event detail in the fixed-height event panel.</p>
             <ul>
                 <li>Apply <code>event.detail.tracks</code> when a clip or track edit is accepted.</li>
+                <li>Use <code>backgroundZones</code> to mark time intervals across selected tracks.</li>
                 <li>Use <code>timeline.on(name, {before, on, after})</code> when an action needs validation or persistence.</li>
                 <li>The host playback clock continues to own <code>currentTimeMillis</code>.</li>
                 <li>Track actions are contextual: <code>Edit</code> applies to visible editable rows, while <code>Hide</code>/<code>Show</code> and <code>Remove</code> follow the track configuration.</li>
@@ -336,6 +337,15 @@ timeline.markers = [...timeline.markers, {
     timeMillis: timeline.currentTimeMillis,
     label: 'Live API marker',
     icon: 'diamond',
+}]
+
+timeline.backgroundZones = [{
+    trackIds: ['story', 'graphics'],
+    startMillis: 12000,
+    durationMillis: 12000,
+    style: {
+        backgroundColor: 'color-mix(in srgb, var(--wa-color-brand-fill-normal) 24%, transparent)',
+    },
 }]</code></pre>
     </section>
 

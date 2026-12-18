@@ -272,6 +272,24 @@ timeline.tracks = [
 ]
 ```
 
+Use `backgroundZones` to color a time interval across one or more tracks. Time
+values are milliseconds, and `startMillis` defaults to zero. The `style` object
+accepts CSS background properties, including gradients; track and second grid
+lines stay visible above the fill.
+
+```js
+timeline.backgroundZones = [
+    {
+        trackIds: ['camera#main', 'music'],
+        startMillis: 4_000,
+        durationMillis: 8_000,
+        style: {
+            background: 'repeating-linear-gradient(135deg, rgb(59 130 246 / 18%) 0 6px, transparent 6px 12px)',
+        },
+    },
+]
+```
+
 The component exposes four interaction contracts:
 
 - `interactive: false`: passive projection with no transport, scrubbing,

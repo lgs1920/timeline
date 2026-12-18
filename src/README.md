@@ -23,6 +23,7 @@ API.
 - [Usage](#usage)
 - [Interaction modes](#interaction-modes)
 - [Public properties](#public-properties)
+- [Background zones](#backgroundzones)
 - [React wrapper](#react-wrapper)
 - [Slots](#slots)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -287,6 +288,35 @@ Each clip supports:
 ### `currentTimeMillis`
 
 The controlled playhead position in milliseconds.
+
+### `backgroundZones`
+
+Use this controlled property to render styled time regions across selected
+tracks. Each zone must provide a list of `trackIds`, a `durationMillis`, and a
+CSS `style` object containing background properties. `startMillis` is optional
+and defaults to zero. The region background is rendered below the second grid
+lines, track separators, and clips. Later zones in the array appear above
+earlier overlapping zones.
+
+```js
+timeline.backgroundZones = [
+    {
+        trackIds: ['camera#main', 'music'],
+        startMillis: 4_000,
+        durationMillis: 8_000,
+        style: {
+            background: 'repeating-linear-gradient(135deg, rgb(59 130 246 / 18%) 0 6px, transparent 6px 12px)',
+        },
+    },
+]
+```
+
+| Property | Type | Default | Description |
+| --- | --- | --- | --- |
+| `trackIds` | `Array<string \| number>` | required | Track identifiers that receive the region. |
+| `startMillis` | `number` | `0` | Region start position in milliseconds. Negative values are clamped to zero. |
+| `durationMillis` | `number` | required | Positive region duration in milliseconds. |
+| `style` | `object` | `{}` | CSS background properties such as `background`, `backgroundColor`, and `backgroundImage`. Other CSS properties are ignored. |
 
 ### `markers`
 
@@ -1293,6 +1323,7 @@ The React adapter uses the same grouped options and event suffixes:
         view: {zoomSlider: true},
     }}
     tracks={tracks}
+    backgroundZones={backgroundZones}
     currentTimeMillis={currentTimeMillis}
     events={{
         seek: {
@@ -1402,7 +1433,7 @@ Useful CSS parts include `timeline`, `additional-content`,
 `layout`, `legend`, `legend-viewport`, `legend-rows`,
 `legend-row`, `legend-content`, `track-context-menu`, `track-menu`, `split-panel`,
 `surface`, `canvas`, `ruler`, `tick`, `minor-tick`, `tracks`, `track`, `clip`,
-`tracks-viewport`,
+`track-background-zone`, `track-grid`, `tracks-viewport`,
 `timeline-scrubber`, `time-slider`, `zoom-control`, `zoom-slider`,
 `clip-preview`, `clip-start-handle`, `clip-end-handle`, `timeline-start-handle`,
 `timeline-end-handle`, `playhead`, `end-marker`,
@@ -1421,7 +1452,7 @@ also provides these small imperative helpers:
 
 | Method | Description |
 | --- | --- |
-| `applyControlledState(state)` | Apply timeline, tracks, clip options, playback, and playhead values in one controlled synchronization. |
+| `applyControlledState(state)` | Apply timeline, tracks, background zones, clip options, playback, and playhead values in one controlled synchronization. |
 | `updateClip(id, properties)` | Patch one clip and its dependent positions in a single edit. Returns true on commit. |
 | `setTime(timeMillis)` | Move the playhead without emitting `seek`. |
 | `advance(durationMillis)` | Move the playhead forward by a duration in milliseconds without emitting `seek`; the active range is respected. |

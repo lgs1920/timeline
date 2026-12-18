@@ -255,6 +255,7 @@ export class LGS1920Timeline extends TimelineBase {
     _projection = null
     _rows = []
     _markers = []
+    _backgroundZones = []
     _markerNumber = 0
     _markerMoveState = null
     _timelineConfig = {}
@@ -809,6 +810,7 @@ export class LGS1920Timeline extends TimelineBase {
             getTimelineConfig: () => ({...this._timelineConfig, readonly: this._isReadonlyMode()}),
             allowsHostInteraction: () => allowsHostInteraction(this._timelineConfig),
             getRows: () => this._rows,
+            getBackgroundZones: () => this._backgroundZones,
             getMarkers: () => this._markers,
             getMarkerMoveState: () => this._markerMoveState,
             commitMarkerMove: (markerId, timeMillis, event) => this._commitMarkerMove(markerId, timeMillis, event),
@@ -1469,6 +1471,27 @@ export class LGS1920Timeline extends TimelineBase {
     }
 
     /**
+     * Get the controlled background zones rendered across selected tracks.
+     *
+     * @returns {Array} Background-zone definitions.
+     */
+    get backgroundZones() {
+        return this._backgroundZones
+    }
+
+    /**
+     * Set the controlled background zones rendered across selected tracks.
+     *
+     * @param {Array} value - Background-zone definitions using millisecond positions.
+     */
+    set backgroundZones(value) {
+        const nextZones = Array.isArray(value) ? value : []
+        if (this._stateSignatures.valuesEqual(nextZones, this._backgroundZones)) return
+        this._backgroundZones = nextZones
+        if (this.isConnected) this._requestControlledSync({forceRender: true})
+    }
+
+    /**
      * Emit a controlled request to add a marker at the current playhead.
      *
      * @param {Event} event - Triggering menu event.
@@ -1775,6 +1798,7 @@ export class LGS1920Timeline extends TimelineBase {
      * Apply several controlled values as one structural synchronization.
      *
      * @param {Object} state - Controlled timeline values.
+     * @param {Array} [state.backgroundZones] - Styled time regions for selected tracks.
      */
     applyControlledState(state = {}) {
         this._controlledUpdateDepth += 1
@@ -1783,6 +1807,7 @@ export class LGS1920Timeline extends TimelineBase {
             if (Object.prototype.hasOwnProperty.call(state, 'tracks')) this.tracks = state.tracks
             if (Object.prototype.hasOwnProperty.call(state, 'clipOptions')) this.clipOptions = state.clipOptions
             if (Object.prototype.hasOwnProperty.call(state, 'markers')) this.markers = state.markers
+            if (Object.prototype.hasOwnProperty.call(state, 'backgroundZones')) this.backgroundZones = state.backgroundZones
         }
         finally {
             this._controlledUpdateDepth -= 1

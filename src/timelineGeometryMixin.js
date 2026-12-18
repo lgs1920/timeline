@@ -328,6 +328,7 @@ export const TimelineGeometryMixin = Base => class extends Base {
         },
         tracks: this._rows.map(row => this._publicTrack(row)),
         markers: this._markers,
+        backgroundZones: this._backgroundZones,
     })
 
     /**

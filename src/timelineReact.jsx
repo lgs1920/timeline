@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-09-25
+ * Last modified: 2026-12-18
  *
  *
  * Copyright © 2026 LGS1920
@@ -33,6 +33,7 @@ import {LGS1920Timeline} from './LGS1920Timeline'
  * @param {boolean} [props.noLoopMode=false] - Deprecated compatibility alias.
  * @param {Array|null} [props.clipOptions=null] - Clip insertion options, or null for the generic option.
  * @param {Array} [props.markers=[]] - Controlled global marker definitions.
+ * @param {Array} [props.backgroundZones=[]] - Controlled styled time regions for selected tracks.
  * @param {Object} [props.events={}] - Event descriptors keyed by event suffix.
  * @returns {JSX.Element} Web Component React adapter.
  */
@@ -46,6 +47,7 @@ export const LGS1920TimelineReact = ({
     noLoopMode = false,
     clipOptions = null,
     markers = [],
+    backgroundZones = [],
     events = {},
     children,
 }) => {
@@ -59,7 +61,8 @@ export const LGS1920TimelineReact = ({
         element.tracks = tracks
         element.clipOptions = clipOptions
         element.markers = markers
-    }, [clipOptions, markers, options, resolvedOptions, timeline, tracks])
+        element.backgroundZones = backgroundZones
+    }, [backgroundZones, clipOptions, markers, options, resolvedOptions, timeline, tracks])
 
     useEffect(() => {
         const element = _element.current

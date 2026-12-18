@@ -464,12 +464,14 @@ does not duplicate timeline behavior.
 
 ### 2.2 Public state model
 
-The public state is divided into five controlled values:
+The public state is divided into seven controlled values:
 
 | Value | Responsibility | Units or shape |
 | --- | --- | --- |
 | `options` | Duration, frame clock, range, visibility, zoom, layout, and policies | Configuration object |
 | `tracks` | Ordered track and clip data | Array of serializable objects |
+| `markers` | Global time markers | Array of marker definitions using milliseconds |
+| `backgroundZones` | Styled time regions across selected tracks | Array of track IDs, millisecond positions, duration, and background styles |
 | `currentTimeMillis` | Current playhead position | Milliseconds |
 | `playing` | Playback state shown by the component | Boolean |
 | `looping` | Controlled repeat state for the selected playback range | Boolean |
