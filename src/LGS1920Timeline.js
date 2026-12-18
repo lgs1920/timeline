@@ -639,6 +639,7 @@ export class LGS1920Timeline extends TimelineBase {
             globalSlotContent: (name, fallback) => this._globalSlotContent(name, fallback),
             isReadonlyMode: () => this._isReadonlyMode(),
             isTrackEditable: row => this._isTrackEditable(row),
+            isTrackLabelEditable: row => this._isTrackLabelEditable(row),
             insertClip: (option, event) => {
                 this._menuOpen = false
                 this._insertClip(option, event)

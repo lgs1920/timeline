@@ -249,6 +249,11 @@ support native text selection, manual replacement, `Enter` to commit, and
 `Escape` to cancel. The label editor must receive focus and must not be replaced
 by an unrelated layout reset.
 
+Track label editing follows the track's `editable` value by default. A
+`labelEditable` value overrides that default independently, while timeline
+read-only, noninteractive, disabled, and hidden states continue to prevent
+label edits.
+
 The default presentation may include video, audio, text, marker, graphic, and
 other tracks. Clip kinds are data-driven; adding a new kind must not require a
 change to the timeline rendering contract when the host supplies a compatible

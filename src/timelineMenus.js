@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-09-25
+ * Last modified: 2026-12-18
  *
  *
  * Copyright © 2026 LGS1920
@@ -59,6 +59,7 @@ export const createTimelineMenus = options => {
         globalSlotContent,
         isReadonlyMode,
         isTrackEditable,
+        isTrackLabelEditable,
         insertClip,
         beginTrackLabelEdit,
         removeClip,
@@ -356,7 +357,7 @@ export const createTimelineMenus = options => {
             })
             menuElement.append(item)
         }
-        if (row.visible !== false) addAction({key: 'edit', iconName: 'pen', label: 'Edit', action: event => beginTrackLabelEdit(row, event)})
+        if (isTrackLabelEditable(row)) addAction({key: 'edit', iconName: 'pen', label: 'Edit', action: event => beginTrackLabelEdit(row, event)})
         if (row.canHide) {
             addAction({
                 key: 'visibility',

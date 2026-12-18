@@ -240,7 +240,8 @@ are the complete public configuration surface.
 | `colorClasses` | `string[]` | Web Awesome color classes. |
 | `visible` | `boolean` | Track visibility state. |
 | `canHide` | `boolean` | Enables the track visibility action. |
-| `editable` | `boolean` | Enables drag, title editing, clip insertion/movement/trimming, and removal for this track. Defaults to `true`. |
+| `editable` | `boolean` | Enables track drag, clip insertion/movement/trimming, and removal. Defaults to `true`. Track label editing follows this value unless `labelEditable` is set. |
+| `labelEditable` | `boolean` | Enables or disables track label editing independently of other track edits. Defaults to the track's `editable` value. |
 | `autoNumbered` | `boolean` | Internal marker preserved on tracks created by the generic add action so numbering can restart after all generated tracks are renamed or removed. |
 | `droppable` | `boolean` | Allows clips to be moved or inserted on the track. Defaults to `true`. |
 | `accepts` | `string[]` | Clip kinds accepted by the track. An empty value accepts every kind. |
@@ -254,10 +255,12 @@ clips. A track with clips must be emptied before it can be removed.
 
 The track context menu is available only when `interactive` and the timeline's
 `editable` option are enabled, the component is not `readonly`, and the track
-itself is editable. It exposes `Edit` when the track is visible, `Hide` or
-`Show` when `canHide` is enabled, and `Remove` when the track has no clips. A
-hidden track exposes `Show`; `Edit` is available again after the track is
-shown. The track list does not display persistent visibility or remove icons.
+itself is editable. It exposes `Edit` when the track is visible and label
+editing is enabled, `Hide` or `Show` when `canHide` is enabled, and `Remove`
+when the track has no clips. A hidden track exposes `Show`; `Edit` is available
+again after the track is shown. The track list does not display persistent
+visibility or remove icons. Label editing can also be started by double-clicking
+the track name when `labelEditable` permits it.
 
 Each clip supports:
 
@@ -897,11 +900,13 @@ shortcuts while the custom element itself is selected.
 
 ## Track names and controlled editing
 
-In editable mode (`interactive !== false`, no `readonly` attribute, and both
-the timeline and track `editable` flags enabled), double-click a track name to
-open the inline Web Awesome input. Native text selection remains available in
-the field. Press `Enter` or leave the input to commit the name; press `Escape`
-to cancel.
+Double-click a track name to open the inline Web Awesome input when the
+timeline is interactive and editable, the component is not `readonly`, and
+the track is visible. Track label editing follows the track's `editable` flag
+by default. Set `labelEditable` to override it, including allowing label edits
+on a track whose other edits are disabled. Native text selection remains
+available in the field. Press `Enter` or leave the input to commit the name;
+press `Escape` to cancel.
 
 Double-clicking a clip has no default editing behavior. Web Component users can
 listen for `lgs1920-timeline-dblclick` to trigger an application action such as

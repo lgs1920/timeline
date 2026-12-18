@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-12-17
+ * Last modified: 2026-12-18
  *
  *
  * Copyright © 2026 LGS1920
@@ -4103,6 +4103,34 @@ describe('lgs1920-timeline Web Component', () => {
         expect(labelChanges.mock.calls[0][0].detail.trackId).toBe('map#main')
         expect(labelChanges.mock.calls[0][0].detail.data.tracks[0].label).toBe('Journey map')
         expect(labelChanges.mock.calls[0][0].detail.data.tracks[0].clips[0].id).toBe('map-clip')
+    })
+
+    it('allows track label editing independently of other track editing', () => {
+        const timeline = new LGS1920Timeline()
+        timeline.timeline = {durationMillis: 12_000, visible: true}
+        timeline.tracks = [
+            {id: 'locked', label: 'Locked', editable: false, labelEditable: true, clips: []},
+            {id: 'fixed-label', label: 'Fixed label', editable: true, labelEditable: false, clips: []},
+        ]
+        document.body.append(timeline)
+
+        timeline.shadowRoot.querySelector('slot[name="track-label-locked"]')
+            .dispatchEvent(new MouseEvent('dblclick', {bubbles: true, cancelable: true}))
+        const editor = timeline.shadowRoot.querySelector('[data-edit-row-id="locked"]')
+        expect(editor).not.toBeNull()
+        editor.value = 'Renamed track'
+        editor.dispatchEvent(new Event('change', {bubbles: true}))
+        expect(timeline.tracks[0]).toMatchObject({label: 'Renamed track', editable: false})
+
+        timeline.shadowRoot.querySelector('slot[name="track-label-fixed-label"]')
+            .dispatchEvent(new MouseEvent('dblclick', {bubbles: true, cancelable: true}))
+        expect(timeline.shadowRoot.querySelector('[data-edit-row-id="fixed-label"]')).toBeNull()
+
+        timeline.shadowRoot.querySelector('[data-row-id="fixed-label"]')
+            .dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}))
+        const trackMenu = timeline.shadowRoot.querySelector('[data-testid="lgs1920-timeline-track-context-menu"]')
+        expect(trackMenu).not.toBeNull()
+        expect(trackMenu.querySelector('[data-track-action="edit"]')).toBeNull()
     })
 
     it('cancels track label editing when the pointer leaves the editor', () => {
