@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-12-17
+ * Last modified: 2026-12-18
  *
  *
  * Copyright © 2026 LGS1920
@@ -1429,7 +1429,7 @@ export class LGS1920Timeline extends TimelineBase {
         }
         this._trackDefinitions = incoming
         const editedRow = this._trackDefinitions.find(row => row.id === this._editingRowId)
-        if (editedRow && (editedRow.visible === false || editedRow.editable === false)) {
+        if (editedRow && !this._isTrackLabelEditable(editedRow)) {
             window.removeEventListener('pointerdown', this._handleTrackLabelOutsidePointerDown, true)
             this._editingRowId = null
             this._editingLabelValue = ''

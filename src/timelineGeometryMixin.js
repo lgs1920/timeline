@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-09-25
+ * Last modified: 2026-12-18
  *
  *
  * Copyright © 2026 LGS1920
@@ -244,6 +244,18 @@ export const TimelineGeometryMixin = Base => class extends Base {
         && row?.editable !== false
 
     /**
+     * Resolve whether a track label can be edited by the current timeline.
+     *
+     * @param {Object|null} row - Track row.
+     * @returns {boolean} Whether track label editing is enabled.
+     */
+    _isTrackLabelEditable = row => !this._isReadonlyMode()
+        && this._timelineConfig.interactive !== false
+        && this._timelineConfig.editable !== false
+        && row?.visible !== false
+        && (row?.labelEditable === true || (row?.labelEditable !== false && row?.editable !== false))
+
+    /**
      * Resolve the allowed insertion interval between read-only track bounds.
      *
      * Rows are rendered from top to bottom. A single read-only row acts as a
@@ -362,7 +374,7 @@ export const TimelineGeometryMixin = Base => class extends Base {
      * @param {Object} row - Track row to edit.
      */
     _beginTrackLabelEdit = row => {
-        if (!this._isTrackEditable(row)) return
+        if (!this._isTrackLabelEditable(row)) return
         this._editingRowId = row.id
         this._editingLabelValue = timelineUtils.resolveRowLabel(row)
         this._render()

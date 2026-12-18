@@ -245,8 +245,10 @@ after}}}` and callbacks receive `(detail, event)`.
 
 Tracks are serializable objects identified by a stable `id`. Each track can
 define its label, icon, color classes, visibility, accepted clip kinds, and
-editing policies. Clips use stable identifiers and second-based `start` and
-`end` positions.
+editing policies. Set `labelEditable` to enable or disable track-name editing
+independently of the track's other editing actions; when omitted, it follows
+the track's `editable` value. Clips use stable identifiers and second-based
+`start` and `end` positions.
 
 ```js
 timeline.tracks = [
