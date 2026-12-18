@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-12-15
+ * Last modified: 2026-12-18
  *
  *
  * Copyright © 2026 LGS1920
@@ -112,6 +112,7 @@ export const TimelineSurfaceMixin = Base => class extends Base {
             resizeMinimumStart: resizeBaseline?.start,
             resizeMaximumEnd: resizeBaseline?.end,
             initialDurationMillis,
+            initialTimeMillis: this._currentTimeMillis,
             initialRangeEndMillis: this._rangeEndMillis,
             wasSelected: wasSelected === true,
             baseRows: cloneRows(this._rows),

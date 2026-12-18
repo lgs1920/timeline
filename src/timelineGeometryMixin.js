@@ -493,9 +493,15 @@ export const TimelineGeometryMixin = Base => class extends Base {
      * @returns {number} Duration in milliseconds.
      */
     _durationMillis = () => {
-        if (Number.isFinite(this._interactionDurationMillis)) return this._interactionDurationMillis
-        const duration = this._projection?.durationMillis ?? (Number(this._projection?.durationSeconds) * 1000)
-        return Math.max(0, Number(duration) || 0)
+        const projectionDurationMillis = this._projection?.durationMillis
+            ?? (Number(this._projection?.durationSeconds) * 1000)
+        const durationMillis = Number.isFinite(this._interactionDurationMillis)
+            ? this._interactionDurationMillis
+            : Number(projectionDurationMillis) || 0
+        const resizeTimeMillis = this._dragState?.type === 'clip' && this._dragState.mode === 'resize'
+            ? Number(this._dragState.initialTimeMillis)
+            : 0
+        return Math.max(0, Number(durationMillis) || 0, Number(resizeTimeMillis) || 0)
     }
 
     /**

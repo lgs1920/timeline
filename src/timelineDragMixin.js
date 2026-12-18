@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-17
- * Last modified: 2026-09-18
+ * Last modified: 2026-12-18
  *
  *
  * Copyright © 2026 LGS1920
@@ -694,8 +694,25 @@ export const TimelineDragMixin = Base => class extends Base {
                 this._clearClipSnapGuide()
             }
         }
+        const isClipResize = state?.type === 'clip' && state.mode === 'resize'
+        if (isClipResize) {
+            const initialTimeMillis = Math.max(0, Number(state.initialTimeMillis) || 0)
+            const currentDurationMillis = Number.isFinite(this._interactionDurationMillis)
+                ? this._interactionDurationMillis
+                : Number(this._projection?.durationMillis) || 0
+            if (event.type === 'pointerup' && state.lastResult && initialTimeMillis > currentDurationMillis) {
+                this._interactionDurationMillis = initialTimeMillis
+                this._localDurationDirty = true
+                if (this._rangeEndFollowsDuration) this._rangeEndMillis = initialTimeMillis
+            }
+            this._currentTimeMillis = this._normalizeTime(initialTimeMillis, false)
+        }
         const pendingControlledState = this._pendingControlledState
         this._pendingControlledState = null
+        // Preserve the absolute playhead time through the controlled sync after resizing.
+        if (pendingControlledState && isClipResize) {
+            pendingControlledState.currentTimeMillis = state.initialTimeMillis
+        }
         this._removePointerListeners()
         if (state?.type === 'clip') {
             this._refreshDurationGeometry()

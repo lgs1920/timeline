@@ -8,7 +8,7 @@
  * email: studio@lgs1920.fr
  *
  * Created on: 2026-09-14
- * Last modified: 2026-12-17
+ * Last modified: 2026-12-18
  *
  *
  * Copyright © 2026 LGS1920
@@ -810,6 +810,11 @@ export const createTimelineClipEditor = ({
                 trackId: entry?.row.id ?? state.targetTrackId ?? null,
             }
             : null
+        const resultDurationMillis = Number(result.durationMillis)
+        const currentTimeMillis = Number(getCurrentTimeMillis?.())
+        const durationMillis = state.mode === 'resize' && Number.isFinite(currentTimeMillis)
+            ? Math.max(Number.isFinite(resultDurationMillis) ? resultDurationMillis : 0, currentTimeMillis)
+            : result.durationMillis
         return {
             type: state.mode,
             edge: state.edge ?? null,
@@ -842,7 +847,7 @@ export const createTimelineClipEditor = ({
             },
             dragStart,
             drag,
-            durationMillis: result.durationMillis,
+            durationMillis,
             rangeEndMillis: result.rangeEndMillis,
             tracks: result.rows.map(row => {
                 const track = Object.assign({}, row)

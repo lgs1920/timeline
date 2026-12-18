@@ -1678,7 +1678,10 @@ export class LGS1920Timeline extends TimelineBase {
     * @param {number} value - Time in milliseconds.
      */
     set currentTimeMillis(value) {
-        const normalizedTime = this._normalizeTime(value, false)
+        const resizeState = this._dragState?.type === 'clip' && this._dragState.mode === 'resize'
+            ? this._dragState
+            : null
+        const normalizedTime = this._normalizeTime(resizeState ? resizeState.initialTimeMillis : value, false)
         if (normalizedTime === this._currentTimeMillis) return
         const previousTimeMillis = this._currentTimeMillis
         this._currentTimeMillis = normalizedTime
@@ -1696,7 +1699,10 @@ export class LGS1920Timeline extends TimelineBase {
      * @returns {void}
      */
     setPlayheadTimeMillis(value) {
-        const normalizedTime = this._normalizeTime(value, false)
+        const resizeState = this._dragState?.type === 'clip' && this._dragState.mode === 'resize'
+            ? this._dragState
+            : null
+        const normalizedTime = this._normalizeTime(resizeState ? resizeState.initialTimeMillis : value, false)
         if (normalizedTime === this._currentTimeMillis) return
         const previousTimeMillis = this._currentTimeMillis
         this._currentTimeMillis = normalizedTime
@@ -1846,8 +1852,13 @@ export class LGS1920Timeline extends TimelineBase {
      * Synchronize the public properties with the internal editor projection.
      */
     setTime(timeMillis, {forcePlaybackFollow = false} = {}) {
+        const resizeState = this._dragState?.type === 'clip' && this._dragState.mode === 'resize'
+            ? this._dragState
+            : null
         const previousTimeMillis = this._currentTimeMillis
-        this._currentTimeMillis = this._normalizeTime(timeMillis)
+        this._currentTimeMillis = resizeState
+            ? this._normalizeTime(resizeState.initialTimeMillis, false)
+            : this._normalizeTime(timeMillis)
         this._updateDynamicState()
         this._followPlaybackViewport(previousTimeMillis, forcePlaybackFollow)
     }
